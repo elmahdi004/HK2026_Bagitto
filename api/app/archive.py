@@ -21,6 +21,18 @@ from . import hklib
 from .privacy import encrypt_for_subject, redact_secrets
 from .validation import parse_datetime
 
+try:  # accélérateur JSON (roue fournie) ; repli stdlib pour les tests hors image
+    import orjson
+except ImportError:  # pragma: no cover
+    orjson = None
+
+
+def _json_bytes(value: Any) -> bytes:
+    """Sérialisation compacte de l'archive (ordre des clés indifférent)."""
+    if orjson is not None:
+        return orjson.dumps(value, option=orjson.OPT_SORT_KEYS)
+    return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+
 
 @dataclass(frozen=True)
 class ArchiveBundle:
@@ -57,14 +69,24 @@ def build_archive(
     stored_logs: list[dict[str, Any]] = []
     rows: list[tuple[Any, ...]] = []
     redactions = {"token": 0, "password": 0, "cookie": 0, "key": 0}
+    # Les pools (sujets, acteurs, IP) sont petits : mettre en cache évite de
+    # recalculer le même HMAC des centaines de fois dans un lot de 500.
+    pseudo_cache: dict[str, str] = {}
+
+    def pseudo(value: str) -> str:
+        cached = pseudo_cache.get(value)
+        if cached is None:
+            cached = hklib.pseudonym(hmac_key, value)
+            pseudo_cache[value] = cached
+        return cached
 
     for index, event in enumerate(logs):
         log_id = event["log_id"]
         subject_id = event["subject_id"]
-        subject_pseudo = hklib.pseudonym(hmac_key, subject_id)
-        src_pseudo = hklib.pseudonym(hmac_key, event["src_ip"])
-        dst_pseudo = hklib.pseudonym(hmac_key, event["dst_ip"])
-        actor_pseudo = hklib.pseudonym(hmac_key, event["actor"])
+        subject_pseudo = pseudo(subject_id)
+        src_pseudo = pseudo(event["src_ip"])
+        dst_pseudo = pseudo(event["dst_ip"])
+        actor_pseudo = pseudo(event["actor"])
         subject_key = subject_keys.get(subject_pseudo)
         if subject_key is None:  # sujet effacé : clé jetable, jamais conservée
             subject_key = os.urandom(32)
@@ -140,9 +162,7 @@ def build_archive(
         "event_count": len(logs),
         "logs": stored_logs,
     }
-    object_bytes = json.dumps(
-        archive, ensure_ascii=False, sort_keys=True, separators=(",", ":")
-    ).encode("utf-8")
+    object_bytes = _json_bytes(archive)
     object_sha256 = hashlib.sha256(object_bytes).hexdigest()
 
     manifest = {
@@ -157,9 +177,7 @@ def build_archive(
         "object_key": f"batches/{batch_id}.json",
         "object_sha256": object_sha256,
     }
-    manifest_bytes = json.dumps(
-        manifest, ensure_ascii=False, sort_keys=True, separators=(",", ":")
-    ).encode("utf-8")
+    manifest_bytes = _json_bytes(manifest)
 
     return ArchiveBundle(
         object_bytes=object_bytes,

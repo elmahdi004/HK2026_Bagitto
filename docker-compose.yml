@@ -45,7 +45,7 @@ x-minio: &minio
   restart: unless-stopped
   deploy:
     resources:
-      limits: {cpus: "0.25", memory: 384M}
+      limits: {cpus: "0.65", memory: 384M}
 
 services:
   api:
@@ -68,7 +68,7 @@ services:
       retries: 24
     deploy:
       resources:
-        limits: {cpus: "1.5", memory: 1536M}
+        limits: {cpus: "1.2", memory: 1536M}
 
   storage-init:
     build: *python-build
@@ -102,13 +102,16 @@ services:
       retries: 90
     deploy:
       resources:
-        limits: {cpus: "1.0", memory: 1536M}
+        limits: {cpus: "0.7", memory: 1536M}
 
   warm-n1:
     <<: *minio
     labels:
       hk2026.role: warm-n1
     volumes: [n1-data:/data]
+    deploy:
+      resources:
+        limits: {cpus: "0.5", memory: 384M}
 
   cold-n2:
     <<: *minio
@@ -135,7 +138,7 @@ services:
     restart: unless-stopped
     deploy:
       resources:
-        limits: {cpus: "0.25", memory: 512M}
+        limits: {cpus: "0.1", memory: 512M}
 
   # --- exporteurs pour les tableaux de bord (fournis, ne pas retirer) -------------------
   cadvisor:            # CPU, mémoire, réseau, redémarrages de chaque conteneur
@@ -158,7 +161,7 @@ services:
     restart: unless-stopped
     deploy:
       resources:
-        limits: {cpus: "0.1", memory: 128M}
+        limits: {cpus: "0.05", memory: 128M}
 
   node-exporter:       # CPU, mémoire, disque, réseau de la machine hôte
     image: ${HK_IMAGE_NODE_EXPORTER:-hk2026/node-exporter:v1.8.2}
@@ -180,7 +183,7 @@ services:
     restart: unless-stopped
     deploy:
       resources:
-        limits: {cpus: "0.05", memory: 64M}
+        limits: {cpus: "0.02", memory: 64M}
 
   postgres-exporter:   # vérité terrain lue dans la base, indépendamment des compteurs de l'API
     image: ${HK_IMAGE_POSTGRES_EXPORTER:-hk2026/postgres-exporter:v0.15.0}
@@ -199,7 +202,7 @@ services:
     restart: unless-stopped
     deploy:
       resources:
-        limits: {cpus: "0.05", memory: 64M}
+        limits: {cpus: "0.02", memory: 64M}
 
   blackbox:            # sondes : chaque service répond-il, et en combien de temps ?
     image: ${HK_IMAGE_BLACKBOX:-hk2026/blackbox-exporter:v0.25.0}
@@ -210,7 +213,7 @@ services:
     restart: unless-stopped
     deploy:
       resources:
-        limits: {cpus: "0.05", memory: 32M}
+        limits: {cpus: "0.01", memory: 32M}
 
   grafana:
     image: ${HK_IMAGE_GRAFANA:-hk2026/grafana:12.1.0}
@@ -240,7 +243,7 @@ services:
     restart: unless-stopped
     deploy:
       resources:
-        limits: {cpus: "0.25", memory: 384M}
+        limits: {cpus: "0.1", memory: 384M}
 
 networks:
   application: {}

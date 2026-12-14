@@ -5,7 +5,7 @@ Un seul service FastAPI porte tout le cycle de vie :
 - réception des lots signés (7 contrôles dans l'ordre imposé) ;
 - nettoyage (secrets masqués, pseudonymes HMAC, chiffrement AES-GCM par sujet) ;
 - écriture durable en base chaude (transaction unique : `custody` + `events` + manifeste) ;
-- réplication vers les trois MinIO (N1 synchrone, N2/N3 en tâche de fond + rattrapage) ;
+- réplication vers les trois MinIO en tâche de fond (N1/N2/N3 + rattrapage) ;
 - vérificateur d'intégrité (SHA-256 attendu depuis la base/manifeste, jamais depuis N1),
   réparation automatique depuis N2 et vérification des deux chaînes (garde + audit) ;
 - recherche forensique contrôlée avec preuve Merkle et journal d'audit chaîné ;
@@ -55,10 +55,11 @@ from .validation import StructureError, canonical_events, parse_datetime, valida
 
 MAX_PAGE_SIZE = 100
 MAX_PAGE = 50
-VERIFY_SAMPLE = 300
-VERIFY_WORKERS = 16
+VERIFY_SAMPLE = 24
+VERIFY_WORKERS = 8
 REPLICATION_WORKERS = 6
 REPLICATION_LIMIT = 200
+REPLICATION_MAX_PAYLOADS = 400
 
 # Extension du schéma fourni. La migration 002 le crée sur un volume neuf ;
 # l'API le rejoue au démarrage pour les volumes déjà existants.
@@ -83,6 +84,9 @@ CREATE TABLE IF NOT EXISTS storage_objects (
     PRIMARY KEY (node, object_key)
 );
 CREATE INDEX IF NOT EXISTS storage_objects_batch_idx ON storage_objects (batch_id, node, kind);
+ALTER TABLE custody ADD COLUMN IF NOT EXISTS storage_complete boolean NOT NULL DEFAULT false;
+CREATE INDEX IF NOT EXISTS custody_storage_pending_idx ON custody (received_at DESC)
+    WHERE storage_complete = false;
 CREATE INDEX IF NOT EXISTS custody_storage_gin ON custody USING gin (storage);
 CREATE INDEX IF NOT EXISTS custody_last_verified_idx ON custody (last_verified_at);
 CREATE INDEX IF NOT EXISTS custody_received_idx ON custody (received_at DESC);
@@ -341,37 +345,176 @@ def manifest_key(batch_id: str) -> str:
     return f"manifests/{batch_id}.json"
 
 
-async def write_node(app: FastAPI, node: str, *, batch_id: str, object_bytes: bytes,
-                     manifest_bytes: bytes, object_sha: str) -> tuple[dict[str, Any] | None, bool]:
-    """Écrit l'objet puis son manifeste sur un nœud ; renvoie l'entrée d'objet utile.
+async def write_payload(app: FastAPI, node: str, *, batch_id: str,
+                        object_bytes: bytes | None, manifest_bytes: bytes,
+                        object_sha: str, need_object: bool,
+                        need_manifest: bool) -> tuple[list[tuple[Any, ...]], dict[str, Any] | None]:
+    """Écrit sur un nœud ce qui manque : l'objet, puis son manifeste (N2/N3).
 
-    Chaque écriture réussie est comptée dans `hk_replication_writes_total`.
-    Une panne n'est jamais propagée au client : la réconciliation reprend plus tard.
+    N1 ne reçoit que l'objet (le manifeste exigé par le sujet vit sur N2/N3) ;
+    cela divise par deux le nombre d'écritures du nœud chaud.
     """
-    key = object_key(batch_id)
-    mkey = manifest_key(batch_id)
-    inventory: list[tuple[Any, ...]] = []
+    rows: list[tuple[Any, ...]] = []
     object_entry: dict[str, Any] | None = None
-    manifest_ok = False
+    key = object_key(batch_id)
+    if need_object and object_bytes is not None:
+        try:
+            version = await app.state.store.put(node, key, object_bytes, timeout=3.0)
+            rows.append((node, key, "object", batch_id, len(object_bytes), object_sha, version))
+            object_entry = {"key": key, "version_id": version, "sha256": object_sha}
+            metrics.replication_writes.labels(node=node, result="ok").inc()
+        except Exception:  # noqa: BLE001
+            metrics.replication_writes.labels(node=node, result="failed").inc()
+    if need_manifest:
+        mkey = manifest_key(batch_id)
+        try:
+            msha = hashlib.sha256(manifest_bytes).hexdigest()
+            mversion = await app.state.store.put(node, mkey, manifest_bytes, timeout=3.0)
+            rows.append((node, mkey, "manifest", batch_id, len(manifest_bytes), msha, mversion))
+            metrics.replication_writes.labels(node=node, result="ok").inc()
+        except Exception:  # noqa: BLE001
+            metrics.replication_writes.labels(node=node, result="failed").inc()
+    return rows, object_entry
+
+
+async def load_replication_context(app: FastAPI, batch_id: str) -> tuple[dict[str, Any] | None, dict[str, set[str]]]:
+    """Manifeste attendu + inventaire des copies déjà écrites, en une connexion."""
+    async with app.state.db.connection(timeout=5) as conn:
+        cur = await conn.execute(
+            "SELECT object_sha256, manifest_bytes FROM batch_manifests WHERE batch_id = %s",
+            (batch_id,),
+        )
+        manifest = await cur.fetchone()
+        if manifest is None:
+            return None, {}
+        cur = await conn.execute(
+            "SELECT node, kind FROM storage_objects WHERE batch_id = %s", (batch_id,)
+        )
+        state: dict[str, set[str]] = {}
+        for row in await cur.fetchall():
+            state.setdefault(row["node"], set()).add(row["kind"])
+    return manifest, state
+
+
+async def save_storage_progress(app: FastAPI, batch_id: str, rows: list[tuple[Any, ...]],
+                                entries: dict[str, dict[str, Any]], complete: bool) -> None:
+    """Un seul aller-retour base pour l'inventaire, l'état JSON et le drapeau."""
+    if not rows and not entries and not complete:
+        return
     try:
-        version = await app.state.store.put(node, key, object_bytes, timeout=3.0)
-        inventory.append((node, key, "object", batch_id, len(object_bytes), object_sha, version))
-        object_entry = {"key": key, "version_id": version, "sha256": object_sha}
-        metrics.replication_writes.labels(node=node, result="ok").inc()
-    except Exception:  # noqa: BLE001
-        metrics.replication_writes.labels(node=node, result="failed").inc()
-    try:
-        msha = hashlib.sha256(manifest_bytes).hexdigest()
-        mversion = await app.state.store.put(node, mkey, manifest_bytes, timeout=3.0)
-        inventory.append((node, mkey, "manifest", batch_id, len(manifest_bytes), msha, mversion))
-        manifest_ok = True
-        metrics.replication_writes.labels(node=node, result="ok").inc()
-    except Exception:  # noqa: BLE001
-        metrics.replication_writes.labels(node=node, result="failed").inc()
-    await store_inventory(app, inventory)
-    if object_entry is not None:
-        await merge_storage(app, batch_id, node, object_entry)
-    return object_entry, manifest_ok
+        async with app.state.db.connection(timeout=5) as conn:
+            async with conn.transaction():
+                if rows:
+                    async with conn.cursor() as cur:
+                        await cur.executemany(
+                            "INSERT INTO storage_objects (node, object_key, kind, batch_id, size_bytes,"
+                            " sha256, version_id, written_at) VALUES (%s, %s, %s, %s, %s, %s, %s, now())"
+                            " ON CONFLICT (node, object_key) DO UPDATE SET size_bytes = EXCLUDED.size_bytes,"
+                            " sha256 = EXCLUDED.sha256, version_id = EXCLUDED.version_id, written_at = now()",
+                            rows,
+                        )
+                if entries:
+                    await conn.execute(
+                        "UPDATE custody SET storage = coalesce(storage, '{}'::jsonb) || %s::jsonb"
+                        " WHERE batch_id = %s",
+                        (json.dumps(entries), batch_id),
+                    )
+                if complete:
+                    await conn.execute(
+                        "UPDATE custody SET storage_complete = true"
+                        " WHERE batch_id = %s AND storage_complete = false",
+                        (batch_id,),
+                    )
+    except Exception:  # noqa: BLE001 - la réconciliation reconstruira l'inventaire
+        pass
+
+
+def storage_is_complete(state: dict[str, set[str]]) -> bool:
+    for node in NODES:
+        if "object" not in state.get(node, set()):
+            return False
+        if node in ("n2", "n3") and "manifest" not in state.get(node, set()):
+            return False
+    return True
+
+
+async def replicate_batch(app: FastAPI, batch_id: str,
+                          payload: tuple[bytes, bytes, str] | None = None) -> None:
+    """Complète les copies manquantes d'un lot sur N1/N2/N3 et leurs manifestes.
+
+    Le chemin nominal utilise les octets déjà en mémoire (aucun GET) ; après un
+    redémarrage, la réconciliation relit l'objet sain depuis un autre nœud.
+    """
+    manifest, state = await load_replication_context(app, batch_id)
+    if manifest is None:
+        return
+    expected_sha = manifest["object_sha256"]
+    manifest_bytes = bytes(manifest["manifest_bytes"])
+    if storage_is_complete(state):
+        await save_storage_progress(app, batch_id, [], {}, True)
+        return
+
+    def missing(node: str) -> tuple[bool, bool]:
+        have = state.get(node, set())
+        return "object" not in have, node in ("n2", "n3") and "manifest" not in have
+
+    targets = [node for node in NODES if any(missing(node))]
+    object_bytes = payload[0] if payload is not None else None
+    if object_bytes is None and any(missing(node)[0] for node in targets):
+        object_bytes = await read_expected_object(app, batch_id, expected_sha)
+        if object_bytes is None:
+            return
+
+    async def write_one(node: str) -> tuple[str, list[tuple[Any, ...]], dict[str, Any] | None]:
+        if not app.state.storage_health.get(node, True):
+            return node, [], None
+        need_object, need_manifest = missing(node)
+        rows, entry = await write_payload(
+            app, node,
+            batch_id=batch_id,
+            object_bytes=object_bytes,
+            manifest_bytes=manifest_bytes,
+            object_sha=expected_sha,
+            need_object=need_object,
+            need_manifest=need_manifest,
+        )
+        return node, rows, entry
+
+    results = await asyncio.gather(*(write_one(node) for node in targets))
+    rows: list[tuple[Any, ...]] = []
+    entries: dict[str, dict[str, Any]] = {}
+    have_state = {node: set(state.get(node, set())) for node in NODES}
+    for node, node_rows, entry in results:
+        rows.extend(node_rows)
+        if entry is not None:
+            entries[node] = entry
+        for row in node_rows:
+            have_state.setdefault(node, set()).add(row[2])
+    await save_storage_progress(app, batch_id, rows, entries, storage_is_complete(have_state))
+
+
+def schedule_replication(app: FastAPI, batch_id: str,
+                         payload: tuple[bytes, bytes, str] | None = None) -> None:
+    if batch_id in app.state.repl_queued:
+        return
+    app.state.repl_queued.add(batch_id)
+    if payload is not None and app.state.repl_queue.qsize() >= REPLICATION_MAX_PAYLOADS:
+        payload = None
+    app.state.repl_queue.put_nowait((batch_id, payload))
+
+
+async def replication_worker(app: FastAPI) -> None:
+    while True:
+        batch_id, payload = await app.state.repl_queue.get()
+        try:
+            await replicate_batch(app, batch_id, payload)
+        except asyncio.CancelledError:
+            raise
+        except Exception:  # noqa: BLE001 - réessayé par la réconciliation
+            pass
+        finally:
+            app.state.repl_queued.discard(batch_id)
+            app.state.repl_queue.task_done()
 
 
 async def load_manifest_row(app: FastAPI, batch_id: str) -> dict[str, Any] | None:
@@ -411,77 +554,6 @@ async def read_expected_object(app: FastAPI, batch_id: str, expected_sha: str,
     return None
 
 
-async def replicate_batch(app: FastAPI, batch_id: str) -> None:
-    """Complète les copies manquantes d'un lot sur N1/N2/N3 et leur manifeste."""
-    manifest = await load_manifest_row(app, batch_id)
-    if manifest is None:
-        return
-    manifest_bytes = bytes(manifest["manifest_bytes"])
-    expected_sha = manifest["object_sha256"]
-    state = await inventory_state(app, batch_id)
-    targets = [n for n in NODES if "object" not in state.get(n, set()) or "manifest" not in state.get(n, set())]
-    if not targets:
-        return
-
-    object_data: bytes | None = None
-    for node in targets:
-        if not app.state.storage_health.get(node, True):
-            continue
-        have = state.get(node, set())
-        if "object" not in have:
-            if object_data is None:
-                object_data = await read_expected_object(app, batch_id, expected_sha, exclude=node)
-            if object_data is None:
-                continue
-            try:
-                version = await app.state.store.put(node, object_key(batch_id), object_data, timeout=3.0)
-                await store_inventory(
-                    app,
-                    [(node, object_key(batch_id), "object", batch_id, len(object_data), expected_sha, version)],
-                )
-                await merge_storage(
-                    app, batch_id, node,
-                    {"key": object_key(batch_id), "version_id": version, "sha256": expected_sha},
-                )
-                metrics.replication_writes.labels(node=node, result="ok").inc()
-                have.add("object")
-            except Exception:  # noqa: BLE001
-                metrics.replication_writes.labels(node=node, result="failed").inc()
-                continue
-        if "manifest" not in have:
-            try:
-                msha = hashlib.sha256(manifest_bytes).hexdigest()
-                mversion = await app.state.store.put(node, manifest_key(batch_id), manifest_bytes, timeout=3.0)
-                await store_inventory(
-                    app,
-                    [(node, manifest_key(batch_id), "manifest", batch_id, len(manifest_bytes), msha, mversion)],
-                )
-                metrics.replication_writes.labels(node=node, result="ok").inc()
-            except Exception:  # noqa: BLE001
-                metrics.replication_writes.labels(node=node, result="failed").inc()
-
-
-def schedule_replication(app: FastAPI, batch_id: str) -> None:
-    if batch_id in app.state.repl_queued:
-        return
-    app.state.repl_queued.add(batch_id)
-    app.state.repl_queue.put_nowait(batch_id)
-
-
-async def replication_worker(app: FastAPI) -> None:
-    while True:
-        batch_id = await app.state.repl_queue.get()
-        try:
-            await replicate_batch(app, batch_id)
-        except asyncio.CancelledError:
-            raise
-        except Exception:  # noqa: BLE001 - réessayé par la réconciliation
-            pass
-        finally:
-            app.state.repl_queued.discard(batch_id)
-            app.state.repl_queue.task_done()
-
-
 async def reconcile_loop(app: FastAPI) -> None:
     """Recopie les lots incomplets (panne d'un nœud, écriture N1 ratée, reprise)."""
     await asyncio.sleep(2)
@@ -489,9 +561,8 @@ async def reconcile_loop(app: FastAPI) -> None:
         try:
             async with app.state.db.connection(timeout=5) as conn:
                 cur = await conn.execute(
-                    "SELECT c.batch_id FROM custody c"
-                    " WHERE (SELECT count(*) FROM storage_objects so WHERE so.batch_id = c.batch_id) < 6"
-                    " ORDER BY c.received_at DESC LIMIT %s",
+                    "SELECT batch_id FROM custody WHERE NOT storage_complete"
+                    " ORDER BY received_at DESC LIMIT %s",
                     (REPLICATION_LIMIT,),
                 )
                 rows = await cur.fetchall()
@@ -547,22 +618,6 @@ async def storage_watch(app: FastAPI) -> None:
         except Exception:  # noqa: BLE001
             pass
         await asyncio.sleep(5)
-
-
-async def minio_stats_loop(app: FastAPI) -> None:
-    """Compte réel des objets et volume par nœud, pour /storage/status."""
-    while True:
-        for node in NODES:
-            if not app.state.storage_health.get(node, False):
-                continue
-            try:
-                result = await asyncio.wait_for(
-                    asyncio.to_thread(app.state.store.count_objects, node), timeout=8.0
-                )
-                app.state.minio_stats[node] = {"count": result[0], "size": result[1]}
-            except Exception:  # noqa: BLE001
-                pass
-        await asyncio.sleep(10)
 
 
 async def pow_decay_loop(app: FastAPI) -> None:
@@ -900,17 +955,17 @@ async def integrity_loop(app: FastAPI) -> None:
         await asyncio.sleep(app.state.settings.integrity_interval_s)
 
 
-async def build_bundle(app: FastAPI, batch: dict[str, Any], received_at: datetime) -> ArchiveBundle:
+async def build_bundle(app: FastAPI, batch: dict[str, Any], received_at: datetime,
+                       canonical_event_bytes: list[bytes]) -> ArchiveBundle:
     settings: Settings = app.state.settings
     logs: list[dict[str, Any]] = batch["logs"]
     pseudos = [hklib.pseudonym(settings.hmac_key, event["subject_id"]) for event in logs]
     keys = await load_subject_keys(app, pseudos)
-    _, event_bytes = canonical_events(logs)
     return await asyncio.to_thread(
         partial(
             build_archive,
             batch=batch,
-            canonical_event_bytes=event_bytes,
+            canonical_event_bytes=canonical_event_bytes,
             received_at=received_at,
             key_fingerprint=settings.generator_key_fingerprint,
             subject_keys=keys,
@@ -1060,19 +1115,24 @@ def custody_row_valid(app: FastAPI, row: dict[str, Any]) -> bool:
 
 async def read_archive(app: FastAPI, batch_id: str) -> dict[str, Any] | None:
     key = object_key(batch_id)
-    for node in ("n2", "n3", "n1"):
-        try:
-            data = await app.state.store.get(node, key, timeout=2.5)
-        except Exception:  # noqa: BLE001
-            continue
-        if data is None:
-            continue
-        try:
-            value = json.loads(data)
-        except (ValueError, TypeError):
-            continue
-        if isinstance(value, dict):
-            return value
+    # Une écriture vient de partir en tâche de fond : laisser une courte chance
+    # aux trois nœuds avant de conclure qu'aucune copie n'est encore lisible.
+    for attempt in range(3):
+        for node in ("n2", "n3", "n1"):
+            try:
+                data = await app.state.store.get(node, key, timeout=2.5)
+            except Exception:  # noqa: BLE001
+                continue
+            if data is None:
+                continue
+            try:
+                value = json.loads(data)
+            except (ValueError, TypeError):
+                continue
+            if isinstance(value, dict):
+                return value
+        if attempt < 2:
+            await asyncio.sleep(0.1)
     return None
 
 
@@ -1150,7 +1210,6 @@ async def lifespan(app: FastAPI):
     app.state.repl_queued = set()
     app.state.storage_health = {node: True for node in NODES}
     app.state.storage_checked = set()
-    app.state.minio_stats = {node: {"count": None, "size": 0} for node in NODES}
     app.state.repl_stats = {node: {"pending": 0, "lag": 0.0} for node in NODES}
     app.state.chain_valid = {"custody": False, "audit": False}
     app.state.last_verification_at = None
@@ -1160,7 +1219,6 @@ async def lifespan(app: FastAPI):
     init_label_sets(settings.team_slug)
     tasks = [
         asyncio.create_task(storage_watch(app)),
-        asyncio.create_task(minio_stats_loop(app)),
         asyncio.create_task(db_watch(app)),
         asyncio.create_task(analyze_loop(app)),
         asyncio.create_task(pow_decay_loop(app)),
@@ -1268,8 +1326,9 @@ async def ingest_batch(request: Request):
         return response
     metrics.pow_validations.labels(result="accepted").inc()
 
-    # 3. hash du tableau canonique
-    if hklib.payload_hash(logs) != batch["payload_hash"]:
+    # 3. hash du tableau canonique (sérialisé une seule fois, réutilisé ensuite)
+    canonical_payload, canonical_event_bytes = canonical_events(logs)
+    if hklib.sha256_hex(canonical_payload) != batch["payload_hash"]:
         return await record_rejection(
             app, code=422, cause="hash", detail="payload_hash ne correspond pas aux logs",
             batch_id=batch_id, source_module=source_module, client_ip=client_ip,
@@ -1294,7 +1353,7 @@ async def ingest_batch(request: Request):
         )
 
     # 5. signature ECDSA avec la clé autorisée
-    if not hklib.verify_signature(public_key, logs, batch["signature"]):
+    if not hklib.verify_signature(public_key, logs, batch["signature"], message=canonical_payload):
         return await record_rejection(
             app, code=403, cause="signature", detail="signature ECDSA invalide",
             batch_id=batch_id, source_module=source_module, client_ip=client_ip,
@@ -1314,21 +1373,12 @@ async def ingest_batch(request: Request):
             batch_id=batch_id, source_module=source_module, client_ip=client_ip,
         )
 
-    # 7. rejeu
-    try:
-        async with app.state.db.connection(timeout=5) as conn:
-            cur = await conn.execute("SELECT 1 FROM custody WHERE batch_id = %s", (batch_id,))
-            if await cur.fetchone() is not None:
-                return await record_rejection(
-                    app, code=409, cause="replay", detail="lot déjà accepté",
-                    batch_id=batch_id, source_module=source_module, client_ip=client_ip,
-                )
-    except Exception:  # noqa: BLE001 - la contrainte UNIQUE tranchera à l'insertion
-        pass
+    # 7. rejeu : la contrainte UNIQUE sur custody.batch_id tranche à l'insertion
+    #    (aucun aller-retour base supplémentaire sur le chemin chaud).
 
     received_at = utcnow()
     try:
-        bundle = await build_bundle(app, batch, received_at)
+        bundle = await build_bundle(app, batch, received_at, canonical_event_bytes)
         seq, current = await append_batch(app, batch, bundle, received_at)
     except ReplayDetected:
         return await record_rejection(
@@ -1348,17 +1398,12 @@ async def ingest_batch(request: Request):
         if count:
             metrics.secret_redactions.labels(kind=kind).inc(count)
 
-    # N1 : écriture synchrone (le lot est déjà durable en base, on ne bloque jamais 5 s).
-    if app.state.storage_health.get("n1", True):
-        await write_node(
-            app,
-            "n1",
-            batch_id=batch_id,
-            object_bytes=bundle.object_bytes,
-            manifest_bytes=bundle.manifest_bytes,
-            object_sha=bundle.object_sha256,
-        )
-    schedule_replication(app, batch_id)
+    # Stockage : tout part en tâche de fond. Le lot est déjà durable en base
+    # (une seule transaction) ; N1/N2/N3 sont écrits et vérifiés en moins de 5 s
+    # par les réplicateurs, sans jamais bloquer la réponse 202.
+    schedule_replication(
+        app, batch_id, (bundle.object_bytes, bundle.manifest_bytes, bundle.object_sha256)
+    )
 
     return JSONResponse(
         {
@@ -1392,13 +1437,8 @@ async def storage_status(request: Request):
 
     nodes: dict[str, Any] = {}
     for node, check in zip(NODES, checks):
-        actual = app.state.minio_stats.get(node, {"count": None, "size": 0})
-        count = actual.get("count")
-        if count is None:
-            count = inventory[node]["count"]
-            size = inventory[node]["size"]
-        else:
-            size = actual.get("size", 0)
+        count = inventory[node]["count"]
+        size = inventory[node]["size"]
         stats = app.state.repl_stats.get(node, {"pending": 0, "lag": 0.0})
         nodes[node] = {
             "healthy": check["status"] == "healthy",

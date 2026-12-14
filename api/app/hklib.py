@@ -50,10 +50,19 @@ def load_public_key(public_key_b64: str) -> ec.EllipticCurvePublicKey:
     return key
 
 
-def verify_signature(public_key: ec.EllipticCurvePublicKey, logs: list[dict[str, Any]], signature_b64: str) -> bool:
-    """ECDSA P-256/SHA-256, signature DER en Base64, sur les octets du tableau `logs` canonique."""
+def verify_signature(public_key: ec.EllipticCurvePublicKey, logs: list[dict[str, Any]], signature_b64: str,
+                     message: bytes | None = None) -> bool:
+    """ECDSA P-256/SHA-256, signature DER en Base64, sur les octets du tableau `logs` canonique.
+
+    `message` permet de réutiliser la sérialisation déjà calculée pour le
+    contrôle du `payload_hash` (un lot de 500 événements n'est pas re-sérialisé).
+    """
     try:
-        public_key.verify(base64.b64decode(signature_b64, validate=True), canonical_json(logs), ec.ECDSA(hashes.SHA256()))
+        public_key.verify(
+            base64.b64decode(signature_b64, validate=True),
+            canonical_json(logs) if message is None else message,
+            ec.ECDSA(hashes.SHA256()),
+        )
         return True
     except (InvalidSignature, ValueError):
         return False

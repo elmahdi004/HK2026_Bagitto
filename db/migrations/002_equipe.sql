@@ -30,6 +30,10 @@ CREATE TABLE IF NOT EXISTS storage_objects (
 );
 
 -- Accélère la recherche des lots dont une copie manque (panne N2, reprise).
+CREATE INDEX IF NOT EXISTS storage_objects_batch_idx ON storage_objects (batch_id, node, kind);
+ALTER TABLE custody ADD COLUMN IF NOT EXISTS storage_complete boolean NOT NULL DEFAULT false;
+CREATE INDEX IF NOT EXISTS custody_storage_pending_idx ON custody (received_at DESC)
+    WHERE storage_complete = false;
 CREATE INDEX IF NOT EXISTS custody_storage_gin ON custody USING gin (storage);
 CREATE INDEX IF NOT EXISTS custody_last_verified_idx ON custody (last_verified_at);
 CREATE INDEX IF NOT EXISTS custody_received_idx ON custody (received_at DESC);

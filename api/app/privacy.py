@@ -20,6 +20,11 @@ from typing import Any
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
+try:  # accélérateur JSON (roue fournie) ; repli stdlib pour les tests hors image
+    import orjson
+except ImportError:  # pragma: no cover
+    orjson = None
+
 # L'ordre compte : les motifs les plus spécifiques d'abord. Les valeurs qui
 # commencent déjà par « [SECRET: » sont ignorées pour ne pas re-masquer nos
 # propres marqueurs.
@@ -60,9 +65,20 @@ SECRET_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
 
 KINDS = ("token", "password", "cookie", "key")
 
+# Pré-filtre bon marché : si aucun mot-clé déclencheur n'est présent, aucun des
+# motifs ci-dessus ne peut correspondre. La très grande majorité des événements
+# (et des champs `action`) ne contient aucun secret : on évite alors 10 passes
+# d'expressions régulières par champ.
+_SECRET_HINT = re.compile(
+    r"(?i)bearer|cookie|password|passwd|pwd|passphrase|apikey|api[_-]?key|"
+    r"access[_-]?key|secret|token|session|private[_-]?key|begin|akia|eyj"
+)
+
 
 def redact_secrets(text: str) -> tuple[str, dict[str, int]]:
     counts = {kind: 0 for kind in KINDS}
+    if not _SECRET_HINT.search(text):
+        return text, counts
     for kind, pattern in SECRET_PATTERNS:
         text, found = pattern.subn(f"[REDACTED:{kind}]", text)
         if found:
@@ -93,6 +109,8 @@ def unwrap_subject_key(kek: bytes, wrapped: bytes, subject_pseudo: str) -> bytes
 
 
 def _plaintext(value: dict[str, Any]) -> bytes:
+    if orjson is not None:
+        return orjson.dumps(value, option=orjson.OPT_SORT_KEYS)
     return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
 
 

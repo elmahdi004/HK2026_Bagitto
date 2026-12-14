@@ -5,3 +5,4 @@ psycopg-pool==3.2.6
 minio==7.2.15
 cryptography==45.0.4
 prometheus-client==0.22.1
+orjson==3.13.0
