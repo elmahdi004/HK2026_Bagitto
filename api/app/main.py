@@ -68,6 +68,9 @@ VERIFY_WORKERS = 8
 REPLICATION_WORKERS = 6
 REPLICATION_LIMIT = 200
 REPLICATION_MAX_PAYLOADS = 800
+# Regroupement des écritures chaudes : un seul commit et un seul COPY pour
+# plusieurs lots arrivés ensemble, sans changer l'ordre de la chaîne de garde.
+WRITE_GROUP_MAX = 16
 # Si la file de réplication est saturée, les octets sont déposés sur ce disque
 # local avant d'être oubliés de la mémoire : un redémarrage de N1 ne peut plus
 # laisser un lot durable en base sans aucune copie reconstructible.
@@ -137,6 +140,21 @@ class ReplayDetected(Exception):
 
 class CopyBufferFailed(Exception):
     """Le tampon COPY a été refusé : repli sur l'écriture ligne par ligne."""
+
+
+class WriteItem:
+    """Un lot en attente d'écriture chaude (file de group commit)."""
+
+    __slots__ = ("batch", "bundle", "received_at", "future", "queued_at")
+
+    def __init__(self, batch: dict[str, Any], bundle: ArchiveBundle,
+                 received_at: datetime, future: asyncio.Future[tuple[int, str]],
+                 queued_at: float) -> None:
+        self.batch = batch
+        self.bundle = bundle
+        self.received_at = received_at
+        self.future = future
+        self.queued_at = queued_at
 
 
 def utcnow() -> datetime:
@@ -1082,117 +1100,207 @@ async def build_bundle(app: FastAPI, batch: dict[str, Any], received_at: datetim
 
 async def append_batch(app: FastAPI, batch: dict[str, Any], bundle: ArchiveBundle,
                        received_at: datetime) -> tuple[int, str]:
-    """Transaction unique : maillon de garde + événements + manifeste Merkle.
+    """Confie le lot au writer unique et attend son maillon de garde.
+
+    Les lots qui arrivent pendant qu'un groupe est en cours d'écriture sont
+    regroupés : une seule transaction, un seul COPY et un seul commit. L'ordre
+    de la chaîne reste celui de la file, donc aucune branche n'est possible.
+    """
+    loop = asyncio.get_running_loop()
+    future: asyncio.Future[tuple[int, str]] = loop.create_future()
+    item = WriteItem(batch, bundle, received_at, future, time.perf_counter())
+    await app.state.write_queue.put(item)
+    return await future
+
+
+async def write_worker(app: FastAPI) -> None:
+    """Consomme la file d'écriture et regroupe les lots présents."""
+    queue: asyncio.Queue[WriteItem] = app.state.write_queue
+    while True:
+        first = await queue.get()
+        group = [first]
+        while len(group) < WRITE_GROUP_MAX:
+            try:
+                group.append(queue.get_nowait())
+            except asyncio.QueueEmpty:
+                break
+        await _commit_group(app, group)
+
+
+async def _commit_group(app: FastAPI, group: list[WriteItem]) -> None:
+    """Écrit un groupe ; en cas de rejeu ou de COPY refusé, reprend lot par lot."""
+    try:
+        results = await _write_group(app, group, copy_rows=False)
+    except (CopyBufferFailed, pg_errors.UniqueViolation):
+        # Seul un cas exceptionnel (rejeu, format COPY inattendu) justifie de
+        # perdre le bénéfice du groupe. Chaque lot garde alors sa propre
+        # transaction et son propre code d'erreur.
+        for item in group:
+            try:
+                result = await _write_one_with_retries(app, item)
+            except BaseException as exc:  # noqa: BLE001 - transmis au handler
+                if not item.future.done():
+                    item.future.set_exception(exc)
+            else:
+                if not item.future.done():
+                    item.future.set_result(result)
+        return
+    except BaseException as exc:  # noqa: BLE001 - jamais de 500 nu
+        for item in group:
+            if not item.future.done():
+                item.future.set_exception(exc)
+        return
+    for item, result in zip(group, results):
+        if not item.future.done():
+            item.future.set_result(result)
+
+
+async def _write_one_with_retries(app: FastAPI, item: WriteItem) -> tuple[int, str]:
+    copy_rows = False
+    for attempt in range(4):
+        try:
+            results = await _write_group(app, [item], copy_rows=copy_rows)
+            return results[0]
+        except CopyBufferFailed:
+            if attempt == 3:
+                raise
+            copy_rows = True
+        except pg_errors.UniqueViolation as exc:
+            constraint = getattr(exc.diag, "constraint_name", "") or ""
+            if "batch_id" in constraint:
+                raise ReplayDetected from exc
+            if attempt == 3:
+                raise
+            await asyncio.sleep(0.01 * (attempt + 1))
+    raise RuntimeError("impossible d'ajouter le maillon")
+
+
+async def _write_group(app: FastAPI, group: list[WriteItem],
+                       *, copy_rows: bool) -> list[tuple[int, str]]:
+    """Transaction unique : maillons de garde + événements + manifestes.
 
     Le verrou sérialise la queue de chaîne ; la contrainte UNIQUE sur
     `previous_hash` reste la ceinture de sécurité ultime.
     """
     lock_started = time.perf_counter()
-    copy_rows = False
     async with app.state.write_lock:
-        metrics.ingestion_stage.labels(stage="db_lock_wait").observe(
-            time.perf_counter() - lock_started
-        )
-        for attempt in range(4):
-            conn_started = time.perf_counter()
+        locked_at = time.perf_counter()
+        for item in group:
+            metrics.ingestion_stage.labels(stage="db_lock_wait").observe(
+                locked_at - item.queued_at
+            )
+        conn_started = time.perf_counter()
+        async with app.state.db.connection(timeout=30) as conn:
+            conn_wait = time.perf_counter() - conn_started
+            for _ in group:
+                metrics.ingestion_stage.labels(stage="db_conn_wait").observe(conn_wait)
             try:
-                async with app.state.db.connection(timeout=30) as conn:
-                    metrics.ingestion_stage.labels(stage="db_conn_wait").observe(
-                        time.perf_counter() - conn_started
+                mark = time.perf_counter()
+                cur = await conn.execute(
+                    "SELECT current_hash FROM custody ORDER BY seq DESC LIMIT 1"
+                )
+                head = await cur.fetchone()
+                head_elapsed = time.perf_counter() - mark
+                for _ in group:
+                    metrics.ingestion_stage.labels(stage="db_head").observe(head_elapsed)
+                previous = head["current_hash"] if head else hklib.GENESIS_HASH
+                results: list[tuple[int, str]] = []
+                for item in group:
+                    batch = item.batch
+                    bundle = item.bundle
+                    mark = time.perf_counter()
+                    current = hklib.custody_hash(
+                        previous,
+                        batch["batch_id"],
+                        batch["payload_hash"],
+                        bundle.merkle_root,
+                        batch["created_at"],
+                        batch["source_module"],
+                        int(batch["pow_nonce"]),
+                        int(batch["pow_difficulty"]),
                     )
-                    try:
-                        mark = time.perf_counter()
-                        cur = await conn.execute(
-                            "SELECT current_hash FROM custody ORDER BY seq DESC LIMIT 1"
-                        )
-                        head = await cur.fetchone()
-                        metrics.ingestion_stage.labels(stage="db_head").observe(time.perf_counter() - mark)
-                        previous = head["current_hash"] if head else hklib.GENESIS_HASH
-                        current = hklib.custody_hash(
-                            previous,
+                    cur = await conn.execute(
+                        "INSERT INTO custody (batch_id, source_module, key_fingerprint, created_at,"
+                        " received_at, event_count, payload_hash, merkle_root, previous_hash,"
+                        " current_hash, signature_valid, pow_nonce, pow_difficulty,"
+                        " pow_validated_at, storage, integrity_status)"
+                        " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, true, %s, %s, now(),"
+                        " '{}'::jsonb, 'pending') RETURNING seq",
+                        (
                             batch["batch_id"],
+                            batch["source_module"],
+                            app.state.settings.generator_key_fingerprint,
+                            batch["created_at"],
+                            item.received_at,
+                            bundle.event_count,
                             batch["payload_hash"],
                             bundle.merkle_root,
-                            batch["created_at"],
-                            batch["source_module"],
+                            previous,
+                            current,
                             int(batch["pow_nonce"]),
                             int(batch["pow_difficulty"]),
-                        )
-                        mark = time.perf_counter()
-                        cur = await conn.execute(
-                            "INSERT INTO custody (batch_id, source_module, key_fingerprint, created_at,"
-                            " received_at, event_count, payload_hash, merkle_root, previous_hash,"
-                            " current_hash, signature_valid, pow_nonce, pow_difficulty,"
-                            " pow_validated_at, storage, integrity_status)"
-                            " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, true, %s, %s, now(),"
-                            " '{}'::jsonb, 'pending') RETURNING seq",
-                            (
-                                batch["batch_id"],
-                                batch["source_module"],
-                                app.state.settings.generator_key_fingerprint,
-                                batch["created_at"],
-                                received_at,
-                                bundle.event_count,
-                                batch["payload_hash"],
-                                bundle.merkle_root,
-                                previous,
-                                current,
-                                int(batch["pow_nonce"]),
-                                int(batch["pow_difficulty"]),
-                            ),
-                        )
-                        seq = int((await cur.fetchone())["seq"])
-                        metrics.ingestion_stage.labels(stage="db_custody").observe(time.perf_counter() - mark)
-                        mark = time.perf_counter()
-                        try:
-                            async with conn.cursor() as copy_cursor:
-                                async with copy_cursor.copy(COPY_EVENTS_SQL) as copy:
-                                    if copy_rows:
-                                        for row in bundle.rows:
-                                            await copy.write_row(row)
-                                    else:
-                                        await copy.write(bundle.copy_bytes)
-                        except Exception as exc:
+                        ),
+                    )
+                    seq = int((await cur.fetchone())["seq"])
+                    metrics.ingestion_stage.labels(stage="db_custody").observe(
+                        time.perf_counter() - mark
+                    )
+                    results.append((seq, current))
+                    previous = current
+
+                mark = time.perf_counter()
+                try:
+                    async with conn.cursor() as copy_cursor:
+                        async with copy_cursor.copy(COPY_EVENTS_SQL) as copy:
                             if copy_rows:
-                                raise
-                            # Format texte inattendu : la transaction est annulée
-                            # puis rejouée avec l'adaptation psycopg ligne à ligne.
-                            raise CopyBufferFailed from exc
-                        metrics.ingestion_stage.labels(stage="db_copy").observe(time.perf_counter() - mark)
-                        mark = time.perf_counter()
-                        await conn.execute(
-                            "INSERT INTO batch_manifests (batch_id, merkle_root, payload_hash,"
-                            " object_sha256, manifest_bytes, created_at)"
-                            " VALUES (%s, %s, %s, %s, %s, %s) ON CONFLICT (batch_id) DO NOTHING",
-                            (
-                                batch["batch_id"],
-                                bundle.merkle_root,
-                                batch["payload_hash"],
-                                bundle.object_sha256,
-                                bundle.manifest_bytes,
-                                received_at,
-                            ),
-                        )
-                        metrics.ingestion_stage.labels(stage="db_manifest").observe(time.perf_counter() - mark)
-                    except BaseException:
-                        await conn.rollback()
+                                for item in group:
+                                    for row in item.bundle.rows:
+                                        await copy.write_row(row)
+                            elif len(group) == 1:
+                                await copy.write(group[0].bundle.copy_bytes)
+                            else:
+                                await copy.write(b"".join(
+                                    item.bundle.copy_bytes for item in group
+                                ))
+                except Exception as exc:
+                    if copy_rows:
                         raise
-                    mark = time.perf_counter()
-                    await conn.commit()
-                    metrics.ingestion_stage.labels(stage="db_commit").observe(time.perf_counter() - mark)
-                    return seq, current
-            except CopyBufferFailed:
-                if attempt == 3:
-                    raise
-                copy_rows = True
-            except pg_errors.UniqueViolation as exc:
-                constraint = getattr(exc.diag, "constraint_name", "") or ""
-                if "batch_id" in constraint:
-                    raise ReplayDetected from exc
-                if attempt == 3:
-                    raise
-                await asyncio.sleep(0.01 * (attempt + 1))
-    raise RuntimeError("impossible d'ajouter le maillon")
+                    # Format texte inattendu : la transaction est annulée
+                    # puis rejouée avec l'adaptation psycopg ligne à ligne.
+                    raise CopyBufferFailed from exc
+                metrics.ingestion_stage.labels(stage="db_copy").observe(
+                    time.perf_counter() - mark
+                )
+
+                mark = time.perf_counter()
+                for item in group:
+                    batch = item.batch
+                    bundle = item.bundle
+                    await conn.execute(
+                        "INSERT INTO batch_manifests (batch_id, merkle_root, payload_hash,"
+                        " object_sha256, manifest_bytes, created_at)"
+                        " VALUES (%s, %s, %s, %s, %s, %s) ON CONFLICT (batch_id) DO NOTHING",
+                        (
+                            batch["batch_id"],
+                            bundle.merkle_root,
+                            batch["payload_hash"],
+                            bundle.object_sha256,
+                            bundle.manifest_bytes,
+                            item.received_at,
+                        ),
+                    )
+                metrics.ingestion_stage.labels(stage="db_manifest").observe(
+                    time.perf_counter() - mark
+                )
+            except BaseException:
+                await conn.rollback()
+                raise
+            mark = time.perf_counter()
+            await conn.commit()
+            metrics.ingestion_stage.labels(stage="db_commit").observe(
+                time.perf_counter() - mark
+            )
+            return results
 
 
 async def load_manifest_json(app: FastAPI, batch_id: str,
@@ -1352,6 +1460,7 @@ async def lifespan(app: FastAPI):
     app.state.verify_lock = asyncio.Lock()
     app.state.key_cache = {}
     app.state.pow_window = deque()
+    app.state.write_queue = asyncio.Queue()
     app.state.repl_queue = asyncio.Queue()
     app.state.repl_queued = set()
     app.state.repl_spool = REPLICATION_SPOOL_DIR
@@ -1365,6 +1474,7 @@ async def lifespan(app: FastAPI):
 
     init_label_sets(settings.team_slug)
     tasks = [
+        asyncio.create_task(write_worker(app)),
         asyncio.create_task(storage_watch(app)),
         asyncio.create_task(db_watch(app)),
         asyncio.create_task(analyze_loop(app)),

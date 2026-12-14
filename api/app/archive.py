@@ -73,7 +73,46 @@ def _copy_field(value: Any) -> str:
 def copy_buffer(rows: list[tuple[Any, ...]]) -> bytes:
     if not rows:
         return b""
-    return ("\n".join("\t".join(_copy_field(value) for value in row) for row in rows) + "\n").encode("utf-8")
+    if len(rows[0]) != 16:
+        return ("\n".join("\t".join(_copy_field(value) for value in row) for row in rows)
+                + "\n").encode("utf-8")
+
+    # Chemin spécialisé du schéma `events` : les UUID, pseudonymes et hash sont
+    # sûrs ; seuls les champs textuels libres sont échappés. Les valeurs très
+    # répétées d'un lot (pseudonymes, action, contenu) ne sont échappées qu'une
+    # fois grâce au cache local.
+    escaped: dict[str | None, str] = {}
+
+    def text(value: str | None) -> str:
+        cached = escaped.get(value)
+        if cached is None:
+            if value is None:
+                cached = r"\N"
+            elif "\\" in value or "\t" in value or "\n" in value or "\r" in value:
+                cached = (value.replace("\\", "\\\\").replace("\t", "\\t")
+                          .replace("\n", "\\n").replace("\r", "\\r"))
+            else:
+                cached = value
+            escaped[value] = cached
+        return cached
+
+    out: list[str] = []
+    append = out.append
+    first_received = rows[0][0]
+    received_text = str(first_received)
+    for row in rows:
+        (received_at, log_id, batch_id, event_ts, source_type, source_node,
+         src_ip, dst_ip, subject, actor, action, status, event_type, content,
+         leaf_index, leaf_hash) = row
+        append(
+            f"{received_text if received_at is first_received else received_at}"
+            f"\t{log_id}\t{batch_id}\t{event_ts}"
+            f"\t{text(source_type)}\t{text(source_node)}"
+            f"\t{src_ip}\t{dst_ip}\t{subject}\t{actor}"
+            f"\t{text(action)}\t{status}\t{text(event_type)}"
+            f"\t{text(content)}\t{leaf_index}\t{leaf_hash}"
+        )
+    return ("\n".join(out) + "\n").encode("utf-8")
 
 
 def iso_z(value: datetime) -> str:
@@ -105,6 +144,17 @@ def build_archive(
     cache = dict(pseudo_cache or {})
     fast_pseudonym = hklib.pseudonym_factory(hmac_key)
     cipher_cache: dict[bytes, AESGCM] = {}
+    # Les 500 événements d'un lot ne contiennent que quelques textes distincts
+    # (actions, messages types). Mettre le nettoyage en cache évite de repasser
+    # 10 expressions régulières sur 1 000 chaînes identiques au fil du lot.
+    redaction_cache: dict[str, tuple[str, dict[str, int]]] = {}
+
+    def redact(text_value: str) -> tuple[str, dict[str, int]]:
+        result = redaction_cache.get(text_value)
+        if result is None:
+            result = redact_secrets(text_value)
+            redaction_cache[text_value] = result
+        return result
 
     def pseudo(value: str) -> str:
         cached = cache.get(value)
@@ -130,8 +180,8 @@ def build_archive(
                 cipher = AESGCM(subject_key)
                 cipher_cache[subject_key] = cipher
 
-        redacted_text, counts = redact_secrets(event["free_text"])
-        action_text, action_counts = redact_secrets(event["action"])
+        redacted_text, counts = redact(event["free_text"])
+        action_text, action_counts = redact(event["action"])
         for kind, value in counts.items():
             redactions[kind] += value
         for kind, value in action_counts.items():
