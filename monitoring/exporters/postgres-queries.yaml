@@ -1,0 +1,80 @@
+# Fourni par l'organisation : mesures lues DIRECTEMENT dans la base (schéma 001_socle.sql).
+# Elles servent de vérité terrain : le jury les compare aux compteurs déclarés par votre API.
+# Préfixe des métriques produites : hk_db_<nom de la requête>_<colonne>.
+# Si vous modifiez le schéma, gardez ces tables et colonnes.
+
+hk_db_rows:
+  query: |
+    SELECT
+      (SELECT count(*) FROM custody)                                   AS custody,
+      (SELECT count(*) FROM rejections)                                AS rejections,
+      (SELECT count(*) FROM audit_log)                                 AS audit_log,
+      (SELECT coalesce(sum(event_count), 0) FROM custody)              AS events_in_custody,
+      (SELECT approximate_row_count('events'))                         AS events_hot
+  metrics:
+    - custody: {usage: GAUGE, description: "Lots enregistrés dans la chaîne de garde"}
+    - rejections: {usage: GAUGE, description: "Lots refusés enregistrés"}
+    - audit_log: {usage: GAUGE, description: "Lignes du journal d'audit"}
+    - events_in_custody: {usage: GAUGE, description: "Événements couverts par la chaîne de garde"}
+    - events_hot: {usage: GAUGE, description: "Événements dans la base chaude (estimation TimescaleDB)"}
+
+hk_db_custody:
+  query: |
+    SELECT
+      coalesce(EXTRACT(EPOCH FROM now() - max(received_at)), -1)                      AS last_batch_age_seconds,
+      count(*) FILTER (WHERE signature_valid IS NOT TRUE)                             AS unsigned_links,
+      count(*) FILTER (WHERE last_verified_at IS NULL)                               AS never_verified_links,
+      coalesce(EXTRACT(EPOCH FROM now() - min(last_verified_at)), -1)                 AS oldest_verification_age_seconds
+    FROM custody
+  metrics:
+    - last_batch_age_seconds: {usage: GAUGE, description: "Âge du dernier lot accepté (s), -1 si aucun"}
+    - unsigned_links: {usage: GAUGE, description: "Maillons enregistrés sans signature valide (doit rester 0)"}
+    - never_verified_links: {usage: GAUGE, description: "Maillons jamais relus par le vérificateur"}
+    - oldest_verification_age_seconds: {usage: GAUGE, description: "Âge de la vérification la plus ancienne (s)"}
+
+hk_db_custody_status:
+  query: "SELECT integrity_status AS status, count(*) AS total FROM custody GROUP BY integrity_status"
+  metrics:
+    - status: {usage: LABEL, description: "pending, valid, corrupt, restored ou failed"}
+    - total: {usage: GAUGE, description: "Maillons de la chaîne de garde, par statut d'intégrité"}
+
+hk_db_rejections:
+  query: "SELECT cause, count(*) AS total FROM rejections GROUP BY cause"
+  metrics:
+    - cause: {usage: LABEL, description: "Cause du refus"}
+    - total: {usage: GAUGE, description: "Refus enregistrés en base, par cause"}
+
+hk_db_incidents:
+  query: "SELECT status, count(*) AS total FROM integrity_incidents GROUP BY status"
+  metrics:
+    - status: {usage: LABEL, description: "open, restored ou failed"}
+    - total: {usage: GAUGE, description: "Incidents d'intégrité en base, par statut"}
+
+hk_db_audit:
+  query: "SELECT action, result, count(*) AS total FROM audit_log GROUP BY action, result"
+  metrics:
+    - action: {usage: LABEL, description: "Action journalisée"}
+    - result: {usage: LABEL, description: "Résultat"}
+    - total: {usage: GAUGE, description: "Lignes d'audit en base, par action et résultat"}
+
+# Détecteur : forme typique d'un secret resté en clair, sur un échantillon récent (20 000 lignes
+# au plus des 2 dernières minutes, pour ne pas peser sur la base). Doit rester à 0.
+hk_db_secret_scan:
+  query: |
+    SELECT count(*) FILTER (WHERE content_masked ~* '(bearer\s+[a-z0-9._~+/-]{12,}|(password|passwd|pwd|secret|api[_-]?key|sessionid)\s*[=:]\s*[^\s\[]|-----BEGIN [A-Z ]*PRIVATE KEY|AKIA[0-9A-Z]{16})') AS suspects,
+           count(*) AS sampled
+    FROM (SELECT content_masked FROM events
+          WHERE received_at > now() - interval '2 minutes'
+          ORDER BY received_at DESC LIMIT 20000) AS recent
+  metrics:
+    - suspects: {usage: GAUGE, description: "Lignes récentes qui ressemblent à un secret en clair (doit rester 0)"}
+    - sampled: {usage: GAUGE, description: "Lignes examinées"}
+
+hk_db_hypertable:
+  query: |
+    SELECT
+      (SELECT count(*) FROM timescaledb_information.chunks WHERE hypertable_name = 'events') AS chunks,
+      (SELECT coalesce(hypertable_size('events'), 0))                                      AS bytes
+  metrics:
+    - chunks: {usage: GAUGE, description: "Tranches de la table events (rétention 24 h)"}
+    - bytes: {usage: GAUGE, description: "Taille de la table events"}

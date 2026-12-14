@@ -1,0 +1,10 @@
+# Fourni par l'organisation : une sonde HTTP « le service répond 200 en moins de 2 s ».
+# /health répond 503 quand la solution est dégradée : la sonde passe alors au rouge, c'est voulu.
+modules:
+  http_2xx:
+    prober: http
+    timeout: 2s
+    http:
+      valid_status_codes: [200]
+      method: GET
+      preferred_ip_protocol: ip4

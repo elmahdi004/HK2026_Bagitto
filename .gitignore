@@ -1,0 +1,11 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+*.pem
+*.key
+data/
+tmp/
+*.log
+PUBLIC_VALIDATION_REPORT.json
+

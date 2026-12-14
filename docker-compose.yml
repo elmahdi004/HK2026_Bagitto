@@ -1,0 +1,255 @@
+# HK 2026 — socle fourni par l'organisation : il démarre tel quel.
+#   docker compose build --pull=false
+#   docker compose up -d --pull never
+# Services prêts : TimescaleDB (schéma 001 appliqué), 3 MinIO (N1 versionné, N2/N3 Object Lock
+# COMPLIANCE), Prometheus, Grafana (War Room + tableaux de bord des épreuves), API de départ,
+# et quatre exporteurs de mesures (cAdvisor, node-exporter, postgres-exporter, blackbox).
+# Vous pouvez ajouter des services (workers...) ; gardez les labels hk2026.role et les limites.
+# Budget total imposé par le jury : 4 vCPU, 6 Gio de RAM (exporteurs compris).
+
+name: hk2026-chronos
+
+x-hk-env: &hk-env
+  HK_TEAM_SLUG: "chronos"
+  HK_GENERATOR_PUBLIC_KEY_B64: ${HK_GENERATOR_PUBLIC_KEY_B64:-change-me}
+  HK_GENERATOR_KEY_FINGERPRINT: ${HK_GENERATOR_KEY_FINGERPRINT:-change-me}
+  HK_JURY_TOKEN: ${HK_JURY_TOKEN:-change-me}
+  HK_APPROVAL_A: ${HK_APPROVAL_A:-change-me-a}
+  HK_APPROVAL_B: ${HK_APPROVAL_B:-change-me-b}
+  HK_HMAC_KEY: ${HK_HMAC_KEY:-change-me}
+  HK_MASTER_KEY: ${HK_MASTER_KEY:-change-me}
+  HK_DB_NAME: ${HK_DB_NAME:-hk2026}
+  HK_DB_USER: ${HK_DB_USER:-hk2026}
+  HK_DB_PASSWORD: ${HK_DB_PASSWORD:-change-me-db}
+  HK_MINIO_ROOT_USER: ${HK_MINIO_ROOT_USER:-hk2026admin}
+  HK_MINIO_ROOT_PASSWORD: ${HK_MINIO_ROOT_PASSWORD:-change-me-minio}
+  HK_HOT_RETENTION_HOURS: ${HK_HOT_RETENTION_HOURS:-24}
+  HK_WORM_RETENTION_DAYS: ${HK_WORM_RETENTION_DAYS:-365}
+  HK_INTEGRITY_INTERVAL_SECONDS: ${HK_INTEGRITY_INTERVAL_SECONDS:-10}
+
+x-python-build: &python-build
+  context: .
+  dockerfile: api/Dockerfile
+  args:
+    HK_IMAGE_PYTHON: ${HK_IMAGE_PYTHON:-hk2026/python:3.12.11-slim}
+
+x-minio: &minio
+  image: ${HK_IMAGE_MINIO:-hk2026/minio:2025-04-22}
+  command: ["server", "/data", "--quiet"]
+  environment:
+    MINIO_ROOT_USER: ${HK_MINIO_ROOT_USER:-hk2026admin}
+    MINIO_ROOT_PASSWORD: ${HK_MINIO_ROOT_PASSWORD:-change-me-minio}
+    MINIO_BROWSER: "off"
+    MINIO_PROMETHEUS_AUTH_TYPE: public   # /minio/v2/metrics/cluster lisible par Prometheus (réseau data interne)
+  networks: [data]
+  restart: unless-stopped
+  deploy:
+    resources:
+      limits: {cpus: "0.25", memory: 384M}
+
+services:
+  api:
+    build: *python-build
+    image: hk2026-chronos/api:local
+    labels:
+      hk2026.role: gateway
+    ports:
+      - "${HK_PUBLIC_PORT:-19443}:8080"
+    environment: *hk-env
+    depends_on:
+      hot: {condition: service_healthy}
+      storage-init: {condition: service_completed_successfully}
+    networks: [application, data]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/health', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 24
+    deploy:
+      resources:
+        limits: {cpus: "1.5", memory: 1536M}
+
+  storage-init:
+    build: *python-build
+    image: hk2026-chronos/api:local
+    command: ["python", "-m", "app.init_storage"]
+    environment: *hk-env
+    depends_on: [warm-n1, cold-n2, cold-n3]
+    networks: [data]
+    restart: "no"
+
+  hot:
+    image: ${HK_IMAGE_TIMESCALE:-hk2026/timescaledb:2.18.2-pg16}
+    labels:
+      hk2026.role: hot
+    environment:
+      POSTGRES_DB: ${HK_DB_NAME:-hk2026}
+      POSTGRES_USER: ${HK_DB_USER:-hk2026}
+      POSTGRES_PASSWORD: ${HK_DB_PASSWORD:-change-me-db}
+      TIMESCALEDB_TELEMETRY: "off"
+      TS_TUNE_MEMORY: 1GB
+      TS_TUNE_NUM_CPUS: "1"
+    volumes:
+      - hot-data:/var/lib/postgresql/data
+      - ./db/migrations:/docker-entrypoint-initdb.d:ro
+    networks: [data]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 2s
+      timeout: 3s
+      retries: 90
+    deploy:
+      resources:
+        limits: {cpus: "1.0", memory: 1536M}
+
+  warm-n1:
+    <<: *minio
+    labels:
+      hk2026.role: warm-n1
+    volumes: [n1-data:/data]
+
+  cold-n2:
+    <<: *minio
+    labels:
+      hk2026.role: cold-n2
+    volumes: [n2-data:/data]
+
+  cold-n3:
+    <<: *minio
+    labels:
+      hk2026.role: cold-n3
+    volumes: [n3-data:/data]
+
+  prometheus:
+    image: ${HK_IMAGE_PROMETHEUS:-hk2026/prometheus:v3.5.0}
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=2d
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    networks: [data]
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits: {cpus: "0.25", memory: 512M}
+
+  # --- exporteurs pour les tableaux de bord (fournis, ne pas retirer) -------------------
+  cadvisor:            # CPU, mémoire, réseau, redémarrages de chaque conteneur
+    image: ${HK_IMAGE_CADVISOR:-hk2026/cadvisor:v0.49.1}
+    command:
+      - --docker_only=true
+      - --housekeeping_interval=5s
+      - --store_container_labels=false
+      - --whitelisted_container_labels=com.docker.compose.project,com.docker.compose.service,hk2026.role
+      - --disable_metrics=percpu,sched,tcp,udp,hugetlb,referenced_memory,cpu_topology,resctrl,advtcp,memory_numa,process
+    privileged: true
+    devices: ["/dev/kmsg"]
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+      - /dev/disk/:/dev/disk:ro
+    networks: [data]
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits: {cpus: "0.1", memory: 128M}
+
+  node-exporter:       # CPU, mémoire, disque, réseau de la machine hôte
+    image: ${HK_IMAGE_NODE_EXPORTER:-hk2026/node-exporter:v1.8.2}
+    command:
+      - --path.procfs=/host/proc
+      - --path.sysfs=/host/sys
+      - --collector.disable-defaults
+      - --collector.cpu
+      - --collector.meminfo
+      - --collector.loadavg
+      - --collector.diskstats
+      - --collector.netdev
+      - --collector.pressure
+      - --collector.stat
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+    networks: [data]
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits: {cpus: "0.05", memory: 64M}
+
+  postgres-exporter:   # vérité terrain lue dans la base, indépendamment des compteurs de l'API
+    image: ${HK_IMAGE_POSTGRES_EXPORTER:-hk2026/postgres-exporter:v0.15.0}
+    command:
+      - --extend.query-path=/etc/postgres-exporter/queries.yaml
+      - --no-collector.stat_bgwriter
+    environment:
+      DATA_SOURCE_URI: hot:5432/${HK_DB_NAME:-hk2026}?sslmode=disable
+      DATA_SOURCE_USER: ${HK_DB_USER:-hk2026}
+      DATA_SOURCE_PASS: ${HK_DB_PASSWORD:-change-me-db}
+    volumes:
+      - ./monitoring/exporters/postgres-queries.yaml:/etc/postgres-exporter/queries.yaml:ro
+    depends_on:
+      hot: {condition: service_healthy}
+    networks: [data]
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits: {cpus: "0.05", memory: 64M}
+
+  blackbox:            # sondes : chaque service répond-il, et en combien de temps ?
+    image: ${HK_IMAGE_BLACKBOX:-hk2026/blackbox-exporter:v0.25.0}
+    command: ["--config.file=/etc/blackbox/blackbox.yml"]
+    volumes:
+      - ./monitoring/exporters/blackbox.yml:/etc/blackbox/blackbox.yml:ro
+    networks: [data]
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits: {cpus: "0.05", memory: 32M}
+
+  grafana:
+    image: ${HK_IMAGE_GRAFANA:-hk2026/grafana:12.1.0}
+    labels:
+      hk2026.role: grafana
+    ports:
+      - "${HK_GRAFANA_PORT:-19300}:3000"
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_SECURITY_ADMIN_PASSWORD: ${HK_GRAFANA_ADMIN_PASSWORD:-change-me-grafana}
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/jury/00-synthese.json
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+      HK_DB_NAME: ${HK_DB_NAME:-hk2026}
+      HK_DB_USER: ${HK_DB_USER:-hk2026}
+      HK_DB_PASSWORD: ${HK_DB_PASSWORD:-change-me-db}
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - ./monitoring/grafana/jury:/var/lib/grafana/jury:ro   # remplacé par la copie du jury à l'évaluation
+    depends_on: [prometheus, hot]
+    networks: [application, data]
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits: {cpus: "0.25", memory: 384M}
+
+networks:
+  application: {}
+  data:
+    internal: true
+
+volumes:
+  hot-data: {}
+  n1-data: {}
+  n2-data: {}
+  n3-data: {}
+  prometheus-data: {}

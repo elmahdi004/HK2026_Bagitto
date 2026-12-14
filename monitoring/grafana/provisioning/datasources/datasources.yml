@@ -1,0 +1,28 @@
+# Fourni par l'organisation : deux sources de données créées au démarrage de Grafana.
+apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    uid: hk-prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    editable: false
+    jsonData:
+      timeInterval: 2s
+
+  - name: Hot
+    uid: hk-hot
+    type: grafana-postgresql-datasource
+    access: proxy
+    url: hot:5432
+    user: ${HK_DB_USER}
+    editable: false
+    jsonData:
+      database: ${HK_DB_NAME}
+      sslmode: disable
+      timescaledb: true
+      postgresVersion: 1600
+    secureJsonData:
+      password: ${HK_DB_PASSWORD}

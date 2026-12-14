@@ -1,0 +1,22 @@
+# Fourni par l'organisation : charge les tableaux de bord JSON au démarrage de Grafana.
+apiVersion: 1
+
+providers:
+  # Votre tableau de bord de travail : vous pouvez le modifier ou en ajouter d'autres ici.
+  - name: hk2026
+    folder: HK 2026
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    options:
+      path: /var/lib/grafana/dashboards
+
+  # Les tableaux de bord des épreuves (un par épreuve + la synthèse). Ne pas modifier :
+  # à l'évaluation, le jury remplace ce dossier par sa propre copie.
+  - name: hk2026-jury
+    folder: HK 2026 — Épreuves du jury
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    options:
+      path: /var/lib/grafana/jury

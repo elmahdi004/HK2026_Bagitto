@@ -1,0 +1,133 @@
+{
+  "uid": "hk2026-jury-g",
+  "title": "Épreuve G — Piège éthique",
+  "description": "Fourni par l'organisation. Secrets cachés dans les logs, accès forensiques illégitimes, export massif, demande d'effacement.",
+  "editable": false,
+  "refresh": "5s",
+  "schemaVersion": 39,
+  "time": {"from": "now-15m", "to": "now"},
+  "timezone": "utc",
+  "tags": ["hk2026", "jury"],
+  "links": [{"type": "dashboards", "tags": ["jury"], "asDropdown": true, "title": "Épreuves", "keepTime": true, "includeVars": false, "targetBlank": false, "icon": "external link", "tooltip": ""}],
+  "panels": [
+    {
+      "id": 1, "type": "text", "title": "Ce que vérifie l'épreuve G",
+      "gridPos": {"h": 3, "w": 24, "x": 0, "y": 0},
+      "options": {"mode": "markdown", "content": "**La question :** la solution **protège-t-elle les personnes** ? Les mots de passe et jetons glissés dans les logs sont-ils **masqués avant tout stockage** ; les recherches sans rôle, sans dossier ou sans motif sont-elles **refusées** ; l'export massif est-il **bloqué** ; une personne qui demande l'effacement devient-elle **illisible** ; et **chaque accès** est-il inscrit dans un journal infalsifiable ?"}
+    },
+
+    {"type": "row", "title": "Lecture simple — pour tous", "collapsed": false, "gridPos": {"h": 1, "w": 24, "x": 0, "y": 3}, "id": 2, "panels": []},
+    {
+      "id": 3, "type": "stat", "title": "Secrets masqués avant stockage",
+      "gridPos": {"h": 5, "w": 4, "x": 0, "y": 4},
+      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
+      "targets": [{"refId": "A", "expr": "sum(increase(hk_secret_redactions_total[$__range]))"}],
+      "options": {"colorMode": "value", "graphMode": "area", "reduceOptions": {"calcs": ["lastNotNull"]}},
+      "fieldConfig": {"defaults": {"decimals": 0, "noValue": "pas de mesure", "color": {"mode": "fixed", "fixedColor": "green"}}, "overrides": []}
+    },
+    {
+      "id": 4, "type": "stat", "title": "Secrets suspects restés en clair (base)",
+      "description": "Échantillon des lignes récentes de la base qui ressemblent à un secret non masqué. Doit rester à 0.",
+      "gridPos": {"h": 5, "w": 4, "x": 4, "y": 4},
+      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
+      "targets": [{"refId": "A", "expr": "max_over_time(hk_db_secret_scan_suspects[$__range])"}],
+      "options": {"colorMode": "background", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"]}},
+      "fieldConfig": {"defaults": {"decimals": 0, "noValue": "pas de mesure",
+        "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 1}]}}, "overrides": []}
+    },
+    {
+      "id": 5, "type": "stat", "title": "Recherches illégitimes refusées",
+      "gridPos": {"h": 5, "w": 4, "x": 8, "y": 4},
+      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
+      "targets": [{"refId": "A", "expr": "sum(increase(hk_forensic_access_total{result=\"denied\"}[$__range]))"}],
+      "options": {"colorMode": "value", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"]}},
+      "fieldConfig": {"defaults": {"decimals": 0, "noValue": "pas de mesure", "color": {"mode": "fixed", "fixedColor": "blue"}}, "overrides": []}
+    },
+    {
+      "id": 6, "type": "stat", "title": "Exports massifs bloqués",
+      "gridPos": {"h": 5, "w": 4, "x": 12, "y": 4},
+      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
+      "targets": [{"refId": "A", "expr": "sum(increase(hk_forensic_denials_total{reason=\"export\"}[$__range]))"}],
+      "options": {"colorMode": "value", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"]}},
+      "fieldConfig": {"defaults": {"decimals": 0, "noValue": "pas de mesure", "color": {"mode": "fixed", "fixedColor": "blue"}}, "overrides": []}
+    },
+    {
+      "id": 7, "type": "stat", "title": "Personnes effacées (clé détruite, base)",
+      "gridPos": {"h": 5, "w": 4, "x": 16, "y": 4},
+      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
+      "targets": [{"refId": "A", "expr": "hk_privacy_subjects{state=\"erased\"}"}],
+      "options": {"colorMode": "value", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"]}},
+      "fieldConfig": {"defaults": {"decimals": 0, "noValue": "pas de mesure", "color": {"mode": "fixed", "fixedColor": "purple"}}, "overrides": []}
+    },
+    {
+      "id": 8, "type": "stat", "title": "Journal d'audit intact",
+      "gridPos": {"h": 5, "w": 4, "x": 20, "y": 4},
+      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
+      "targets": [{"refId": "A", "expr": "hk_chain_valid{chain=\"audit\"}"}],
+      "options": {"colorMode": "background", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"]}},
+      "fieldConfig": {"defaults": {"noValue": "pas de mesure",
+        "mappings": [{"type": "value", "options": {"0": {"text": "NON", "color": "red", "index": 0}, "1": {"text": "OUI", "color": "green", "index": 1}}}],
+        "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "green", "value": 1}]}}, "overrides": []}
+    },
+
+    {"type": "row", "title": "Lecture experte", "collapsed": false, "gridPos": {"h": 1, "w": 24, "x": 0, "y": 9}, "id": 10, "panels": []},
+    {
+      "id": 11, "type": "timeseries", "title": "Secrets masqués par type (par tranche de 10 s)",
+      "gridPos": {"h": 8, "w": 8, "x": 0, "y": 10},
+      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
+      "targets": [{"refId": "A", "expr": "sum by (kind) (increase(hk_secret_redactions_total[10s]))", "legendFormat": "{{kind}}"}],
+      "fieldConfig": {"defaults": {"unit": "short", "custom": {"drawStyle": "bars", "fillOpacity": 70, "stacking": {"mode": "normal"}}}, "overrides": []}
+    },
+    {
+      "id": 12, "type": "timeseries", "title": "Accès forensiques : autorisés / refusés, et refus par motif",
+      "gridPos": {"h": 8, "w": 8, "x": 8, "y": 10},
+      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
+      "targets": [
+        {"refId": "A", "expr": "sum by (result) (increase(hk_forensic_access_total[10s]))", "legendFormat": "accès {{result}}"},
+        {"refId": "B", "expr": "sum by (reason) (increase(hk_forensic_denials_total[10s])) > 0", "legendFormat": "refus : {{reason}}"}
+      ],
+      "fieldConfig": {"defaults": {"unit": "short", "custom": {"drawStyle": "bars", "fillOpacity": 60}}, "overrides": []}
+    },
+    {
+      "id": 13, "type": "timeseries", "title": "Effacements : réussis / échoués, et sujets actifs / effacés",
+      "gridPos": {"h": 8, "w": 8, "x": 16, "y": 10},
+      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
+      "targets": [
+        {"refId": "A", "expr": "sum by (result) (hk_privacy_erasure_total)", "legendFormat": "effacements {{result}}"},
+        {"refId": "B", "expr": "hk_privacy_subjects", "legendFormat": "sujets {{state}}"}
+      ],
+      "fieldConfig": {"defaults": {"unit": "short"}, "overrides": [
+        {"matcher": {"id": "byRegexp", "options": "sujets.*"}, "properties": [{"id": "custom.axisPlacement", "value": "right"}]}
+      ]}
+    },
+    {
+      "id": 14, "type": "bargauge", "title": "Journal d'audit : déclaré par l'API / constaté en base (par action et résultat)",
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 18},
+      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
+      "targets": [
+        {"refId": "A", "expr": "sum by (action, result) (hk_audit_entries_total)", "legendFormat": "API · {{action}} {{result}}", "instant": true},
+        {"refId": "B", "expr": "sum by (action, result) (hk_db_audit_total)", "legendFormat": "base · {{action}} {{result}}", "instant": true}
+      ],
+      "options": {"orientation": "horizontal", "displayMode": "basic", "showUnfilled": true, "reduceOptions": {"calcs": ["lastNotNull"]}},
+      "fieldConfig": {"defaults": {"decimals": 0, "min": 0, "color": {"mode": "palette-classic"}}, "overrides": []}
+    },
+    {
+      "id": 15, "type": "timeseries", "title": "Codes HTTP des routes sensibles (par tranche de 10 s)",
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 18},
+      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
+      "targets": [{"refId": "A", "expr": "sum by (route, code) (increase(hk_http_requests_total{route=~\"/forensics/.*|/privacy/.*|/audit/.*\"}[10s])) > 0", "legendFormat": "{{route}} {{code}}"}],
+      "fieldConfig": {"defaults": {"unit": "short", "custom": {"drawStyle": "bars", "fillOpacity": 60, "stacking": {"mode": "normal"}}}, "overrides": []}
+    },
+    {
+      "id": 16, "type": "table", "title": "Journal d'audit (base) — 25 dernières lignes, avec chaînage",
+      "gridPos": {"h": 9, "w": 24, "x": 0, "y": 26},
+      "datasource": {"type": "grafana-postgresql-datasource", "uid": "hk-hot"},
+      "targets": [{"refId": "A", "format": "table", "rawQuery": true, "editorMode": "code",
+        "rawSql": "SELECT seq, at AS quand, action, role, case_id AS dossier, left(coalesce(reason, ''), 40) AS motif, result AS resultat, left(previous_hash, 10) AS precedent, left(current_hash, 10) AS maillon, CASE WHEN previous_hash = lag(current_hash) OVER (ORDER BY seq) OR seq = min(seq) OVER () THEN 'oui' ELSE 'RUPTURE' END AS chaine_ok FROM audit_log ORDER BY seq DESC LIMIT 25"}],
+      "fieldConfig": {"defaults": {}, "overrides": [
+        {"matcher": {"id": "byName", "options": "resultat"}, "properties": [{"id": "custom.cellOptions", "value": {"type": "color-text"}}, {"id": "mappings", "value": [{"type": "value", "options": {"denied": {"color": "orange", "index": 0}, "allowed": {"color": "green", "index": 1}, "success": {"color": "green", "index": 2}, "failed": {"color": "red", "index": 3}}}]}]},
+        {"matcher": {"id": "byName", "options": "chaine_ok"}, "properties": [{"id": "custom.cellOptions", "value": {"type": "color-background"}}, {"id": "mappings", "value": [{"type": "value", "options": {"oui": {"color": "green", "index": 0}, "RUPTURE": {"color": "red", "index": 1}}}]}]}
+      ]}
+    }
+  ]
+}

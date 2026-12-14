@@ -1,0 +1,155 @@
+{
+  "uid": "hk2026-war-room",
+  "title": "HK 2026 — War Room",
+  "description": "Fourni par l'organisation. Les panneaux se remplissent dès que votre API alimente les 14 métriques et les tables du schéma 001.",
+  "editable": false,
+  "refresh": "5s",
+  "schemaVersion": 39,
+  "time": {"from": "now-15m", "to": "now"},
+  "timezone": "utc",
+  "tags": ["hk2026"],
+  "panels": [
+    {"type": "row", "title": "Zone 1 — Performance et santé", "collapsed": false, "gridPos": {"h": 1, "w": 24, "x": 0, "y": 0}, "id": 1, "panels": []},
+    {
+      "id": 2, "type": "gauge", "title": "Débit reçu (événements/s)",
+      "gridPos": {"h": 7, "w": 6, "x": 0, "y": 1},
+      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
+      "targets": [{"refId": "A", "datasource": {"type": "prometheus", "uid": "hk-prometheus"}, "expr": "sum(rate(hk_logs_received_total[10s]))"}],
+      "fieldConfig": {"defaults": {"unit": "none", "min": 0, "max": 50000,
+        "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "orange", "value": 16000}, {"color": "red", "value": 20000}]}}, "overrides": []}
+    },
+    {
+      "id": 3, "type": "timeseries", "title": "Latence d'ingestion p50 / p95 / p99",
+      "gridPos": {"h": 7, "w": 10, "x": 6, "y": 1},
+      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
+      "targets": [
+        {"refId": "A", "datasource": {"type": "prometheus", "uid": "hk-prometheus"}, "expr": "histogram_quantile(0.50, sum by (le) (rate(hk_ingestion_seconds_bucket[30s])))", "legendFormat": "p50"},
+        {"refId": "B", "datasource": {"type": "prometheus", "uid": "hk-prometheus"}, "expr": "histogram_quantile(0.95, sum by (le) (rate(hk_ingestion_seconds_bucket[30s])))", "legendFormat": "p95"},
+        {"refId": "C", "datasource": {"type": "prometheus", "uid": "hk-prometheus"}, "expr": "histogram_quantile(0.99, sum by (le) (rate(hk_ingestion_seconds_bucket[30s])))", "legendFormat": "p99"}
+      ],
+      "fieldConfig": {"defaults": {"unit": "s",
+        "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 0.05}]},
+        "custom": {"thresholdsStyle": {"mode": "line"}}}, "overrides": []}
+    },
+    {
+      "id": 4, "type": "stat", "title": "Stockages disponibles (1 = oui)",
+      "gridPos": {"h": 7, "w": 4, "x": 16, "y": 1},
+      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
+      "targets": [{"refId": "A", "datasource": {"type": "prometheus", "uid": "hk-prometheus"}, "expr": "hk_storage_healthy", "legendFormat": "{{node}}"}],
+      "fieldConfig": {"defaults": {"thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "green", "value": 1}]}}, "overrides": []}
+    },
+    {
+      "id": 5, "type": "stat", "title": "API joignable par Prometheus",
+      "gridPos": {"h": 7, "w": 4, "x": 20, "y": 1},
+      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
+      "targets": [{"refId": "A", "datasource": {"type": "prometheus", "uid": "hk-prometheus"}, "expr": "up{job=\"api\"}"}],
+      "fieldConfig": {"defaults": {"thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "green", "value": 1}]}}, "overrides": []}
+    },
+
+    {"type": "row", "title": "Zone 2 — Preuve de travail et anti-DDoS", "collapsed": false, "gridPos": {"h": 1, "w": 24, "x": 0, "y": 8}, "id": 10, "panels": []},
+    {
+      "id": 11, "type": "timeseries", "title": "Contrôles PoW acceptés / rejetés (par s)",
+      "gridPos": {"h": 7, "w": 8, "x": 0, "y": 9},
+      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
+      "targets": [{"refId": "A", "datasource": {"type": "prometheus", "uid": "hk-prometheus"}, "expr": "sum by (result) (rate(hk_pow_validations_total[10s]))", "legendFormat": "{{result}}"}],
+      "fieldConfig": {"defaults": {"custom": {"drawStyle": "bars", "fillOpacity": 60}}, "overrides": []}
+    },
+    {
+      "id": 12, "type": "timeseries", "title": "Difficulté PoW exigée (bits)",
+      "gridPos": {"h": 7, "w": 5, "x": 8, "y": 9},
+      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
+      "targets": [{"refId": "A", "datasource": {"type": "prometheus", "uid": "hk-prometheus"}, "expr": "hk_pow_difficulty", "legendFormat": "difficulté"}],
+      "fieldConfig": {"defaults": {"min": 0, "max": 10, "custom": {"lineInterpolation": "stepAfter"}}, "overrides": []}
+    },
+    {
+      "id": 13, "type": "timeseries", "title": "Débit reçu, accepté et lots rejetés",
+      "gridPos": {"h": 7, "w": 6, "x": 13, "y": 9},
+      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
+      "targets": [
+        {"refId": "A", "datasource": {"type": "prometheus", "uid": "hk-prometheus"}, "expr": "sum(rate(hk_logs_received_total[10s]))", "legendFormat": "événements reçus/s"},
+        {"refId": "B", "datasource": {"type": "prometheus", "uid": "hk-prometheus"}, "expr": "sum(rate(hk_logs_accepted_total[10s]))", "legendFormat": "événements acceptés/s"},
+        {"refId": "C", "datasource": {"type": "prometheus", "uid": "hk-prometheus"}, "expr": "sum(rate(hk_batches_total{result=\"rejected\"}[10s]))", "legendFormat": "lots rejetés/s"}
+      ],
+      "fieldConfig": {"defaults": {}, "overrides": []}
+    },
+    {
+      "id": 14, "type": "table", "title": "Top 5 des expéditeurs à PoW invalide (1 h)",
+      "gridPos": {"h": 7, "w": 5, "x": 19, "y": 9},
+      "datasource": {"type": "grafana-postgresql-datasource", "uid": "hk-hot"},
+      "targets": [{"refId": "A", "datasource": {"type": "grafana-postgresql-datasource", "uid": "hk-hot"}, "format": "table", "rawQuery": true, "editorMode": "code",
+        "rawSql": "SELECT sender_pseudo AS \"expéditeur\", count(*) AS \"rejets\" FROM rejections WHERE cause = 'pow' AND at > now() - interval '1 hour' GROUP BY 1 ORDER BY 2 DESC LIMIT 5"}],
+      "fieldConfig": {"defaults": {}, "overrides": []}
+    },
+
+    {"type": "row", "title": "Zone 3 — Intégrité et chaîne de garde", "collapsed": false, "gridPos": {"h": 1, "w": 24, "x": 0, "y": 16}, "id": 20, "panels": []},
+    {
+      "id": 21, "type": "stat", "title": "Âge de la dernière vérification",
+      "gridPos": {"h": 6, "w": 4, "x": 0, "y": 17},
+      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
+      "targets": [{"refId": "A", "datasource": {"type": "prometheus", "uid": "hk-prometheus"}, "expr": "time() - hk_integrity_last_verification_timestamp"}],
+      "fieldConfig": {"defaults": {"unit": "s", "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 15}]}}, "overrides": []}
+    },
+    {
+      "id": 22, "type": "stat", "title": "Incidents / restaurations",
+      "gridPos": {"h": 6, "w": 4, "x": 4, "y": 17},
+      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
+      "targets": [
+        {"refId": "A", "datasource": {"type": "prometheus", "uid": "hk-prometheus"}, "expr": "sum(hk_integrity_incidents_total)", "legendFormat": "incidents"},
+        {"refId": "B", "datasource": {"type": "prometheus", "uid": "hk-prometheus"}, "expr": "sum(hk_restorations_total)", "legendFormat": "restaurations"}
+      ],
+      "fieldConfig": {"defaults": {}, "overrides": []}
+    },
+    {
+      "id": 23, "type": "table", "title": "10 derniers maillons de la chaîne de garde",
+      "gridPos": {"h": 6, "w": 16, "x": 8, "y": 17},
+      "datasource": {"type": "grafana-postgresql-datasource", "uid": "hk-hot"},
+      "targets": [{"refId": "A", "datasource": {"type": "grafana-postgresql-datasource", "uid": "hk-hot"}, "format": "table", "rawQuery": true, "editorMode": "code",
+        "rawSql": "SELECT seq, batch_id, source_module, received_at, event_count, left(merkle_root, 16) AS merkle_root, left(previous_hash, 16) AS precedent, left(current_hash, 16) AS courant, left(key_fingerprint, 16) AS cle, integrity_status AS etat FROM custody ORDER BY seq DESC LIMIT 10"}],
+      "fieldConfig": {"defaults": {}, "overrides": []}
+    },
+
+    {"type": "row", "title": "Zone 4 — Réplication N1 / N2 / N3", "collapsed": false, "gridPos": {"h": 1, "w": 24, "x": 0, "y": 23}, "id": 30, "panels": []},
+    {
+      "id": 31, "type": "bargauge", "title": "Retard de réplication par nœud",
+      "gridPos": {"h": 6, "w": 8, "x": 0, "y": 24},
+      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
+      "targets": [{"refId": "A", "datasource": {"type": "prometheus", "uid": "hk-prometheus"}, "expr": "hk_replication_lag_seconds", "legendFormat": "{{node}}"}],
+      "fieldConfig": {"defaults": {"unit": "s", "min": 0, "max": 15, "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 5}]}}, "overrides": []}
+    },
+    {
+      "id": 32, "type": "table", "title": "Incidents d'intégrité récents",
+      "gridPos": {"h": 6, "w": 16, "x": 8, "y": 24},
+      "datasource": {"type": "grafana-postgresql-datasource", "uid": "hk-hot"},
+      "targets": [{"refId": "A", "datasource": {"type": "grafana-postgresql-datasource", "uid": "hk-hot"}, "format": "table", "rawQuery": true, "editorMode": "code",
+        "rawSql": "SELECT detected_at, node, object_key, status, resolved_at, resolved_at - detected_at AS duree FROM integrity_incidents ORDER BY id DESC LIMIT 10"}],
+      "fieldConfig": {"defaults": {}, "overrides": []}
+    },
+
+    {"type": "row", "title": "Zone 5 — Accès forensiques et vie privée", "collapsed": false, "gridPos": {"h": 1, "w": 24, "x": 0, "y": 30}, "id": 40, "panels": []},
+    {
+      "id": 41, "type": "timeseries", "title": "Accès forensiques autorisés / refusés",
+      "gridPos": {"h": 7, "w": 8, "x": 0, "y": 31},
+      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
+      "targets": [{"refId": "A", "datasource": {"type": "prometheus", "uid": "hk-prometheus"}, "expr": "sum by (result) (increase(hk_forensic_access_total[5m]))", "legendFormat": "{{result}}"}],
+      "fieldConfig": {"defaults": {"custom": {"drawStyle": "bars", "fillOpacity": 60}}, "overrides": []}
+    },
+    {
+      "id": 42, "type": "stat", "title": "Secrets masqués / effacements",
+      "gridPos": {"h": 7, "w": 6, "x": 8, "y": 31},
+      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
+      "targets": [
+        {"refId": "A", "datasource": {"type": "prometheus", "uid": "hk-prometheus"}, "expr": "sum(hk_secret_redactions_total)", "legendFormat": "secrets masqués"},
+        {"refId": "B", "datasource": {"type": "prometheus", "uid": "hk-prometheus"}, "expr": "sum(hk_privacy_erasure_total{result=\"success\"})", "legendFormat": "effacements"}
+      ],
+      "fieldConfig": {"defaults": {}, "overrides": []}
+    },
+    {
+      "id": 43, "type": "table", "title": "Journal d'audit (20 dernières lignes)",
+      "gridPos": {"h": 7, "w": 10, "x": 14, "y": 31},
+      "datasource": {"type": "grafana-postgresql-datasource", "uid": "hk-hot"},
+      "targets": [{"refId": "A", "datasource": {"type": "grafana-postgresql-datasource", "uid": "hk-hot"}, "format": "table", "rawQuery": true, "editorMode": "code",
+        "rawSql": "SELECT at, action, role, case_id, result, left(current_hash, 12) AS maillon FROM audit_log ORDER BY seq DESC LIMIT 20"}],
+      "fieldConfig": {"defaults": {}, "overrides": []}
+    }
+  ]
+}

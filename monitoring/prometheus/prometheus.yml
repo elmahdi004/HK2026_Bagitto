@@ -1,0 +1,73 @@
+# Fourni par l'organisation : Prometheus lit les mesures toutes les 2 secondes.
+# Les tableaux de bord des épreuves utilisent tous ces jobs : ne les retirez pas.
+global:
+  scrape_interval: 2s
+  evaluation_interval: 2s
+
+scrape_configs:
+  # votre API : les 14 métriques obligatoires + les métriques de tableau de bord
+  - job_name: api
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["api:8080"]
+
+  # les trois stockages MinIO (espace, objets, requêtes, erreurs)
+  - job_name: minio
+    metrics_path: /minio/v2/metrics/cluster
+    scrape_interval: 10s
+    static_configs:
+      - targets: ["warm-n1:9000"]
+        labels: {node: n1}
+      - targets: ["cold-n2:9000"]
+        labels: {node: n2}
+      - targets: ["cold-n3:9000"]
+        labels: {node: n3}
+
+  # consommation de chaque conteneur (CPU, mémoire, réseau, redémarrages)
+  - job_name: cadvisor
+    scrape_interval: 5s
+    static_configs:
+      - targets: ["cadvisor:8080"]
+    metric_relabel_configs:
+      - source_labels: [container_label_com_docker_compose_service]
+        target_label: service
+
+  # la machine hôte
+  - job_name: node
+    scrape_interval: 5s
+    static_configs:
+      - targets: ["node-exporter:9100"]
+
+  # la base, lue directement (vérité terrain indépendante des compteurs de l'API)
+  - job_name: postgres
+    scrape_interval: 5s
+    static_configs:
+      - targets: ["postgres-exporter:9187"]
+
+  # sondes vues de l'extérieur : le service répond-il, et en combien de temps ?
+  - job_name: probes
+    metrics_path: /probe
+    params:
+      module: [http_2xx]
+    static_configs:
+      - targets: ["http://api:8080/health"]
+        labels: {service: api}
+      - targets: ["http://warm-n1:9000/minio/health/live"]
+        labels: {service: n1}
+      - targets: ["http://cold-n2:9000/minio/health/live"]
+        labels: {service: n2}
+      - targets: ["http://cold-n3:9000/minio/health/live"]
+        labels: {service: n3}
+      - targets: ["http://grafana:3000/api/health"]
+        labels: {service: grafana}
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox:9115
+
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]

@@ -1,0 +1,7 @@
+fastapi==0.115.12
+uvicorn==0.34.2
+psycopg[binary]==3.2.9
+psycopg-pool==3.2.6
+minio==7.2.15
+cryptography==45.0.4
+prometheus-client==0.22.1

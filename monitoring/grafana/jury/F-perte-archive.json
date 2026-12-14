@@ -1,0 +1,141 @@
+{
+  "uid": "hk2026-jury-f",
+  "title": "Épreuve F — Perte d'une archive",
+  "description": "Fourni par l'organisation. Le conteneur N2 est arrêté puis relancé.",
+  "editable": false,
+  "refresh": "5s",
+  "schemaVersion": 39,
+  "time": {"from": "now-15m", "to": "now"},
+  "timezone": "utc",
+  "tags": ["hk2026", "jury"],
+  "links": [{"type": "dashboards", "tags": ["jury"], "asDropdown": true, "title": "Épreuves", "keepTime": true, "includeVars": false, "targetBlank": false, "icon": "external link", "tooltip": ""}],
+  "panels": [
+    {
+      "id": 1, "type": "text", "title": "Ce que vérifie l'épreuve F",
+      "gridPos": {"h": 3, "w": 24, "x": 0, "y": 0},
+      "options": {"mode": "markdown", "content": "**La question :** une des trois archives (N2) tombe en panne puis revient. Pendant la panne, le service **continue-t-il d'accepter** les logs et **le signale-t-il** honnêtement (état « dégradé ») ? Au retour, N2 **rattrape-t-elle seule** son retard, sans perte ni intervention humaine ?"}
+    },
+
+    {"type": "row", "title": "Lecture simple — pour tous", "collapsed": false, "gridPos": {"h": 1, "w": 24, "x": 0, "y": 3}, "id": 2, "panels": []},
+    {
+      "id": 3, "type": "stat", "title": "Archive N2 joignable maintenant",
+      "gridPos": {"h": 5, "w": 4, "x": 0, "y": 4},
+      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
+      "targets": [{"refId": "A", "expr": "probe_success{job=\"probes\",service=\"n2\"}"}],
+      "options": {"colorMode": "background", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"]}},
+      "fieldConfig": {"defaults": {"noValue": "pas de mesure",
+        "mappings": [{"type": "value", "options": {"0": {"text": "NON (panne)", "color": "red", "index": 0}, "1": {"text": "OUI", "color": "green", "index": 1}}}],
+        "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "green", "value": 1}]}}, "overrides": []}
+    },
+    {
+      "id": 4, "type": "stat", "title": "Le service a continué d'enregistrer",
+      "description": "Minimum, sur la période, du débit d'événements acceptés (30 s glissantes). Ne doit jamais tomber à 0 pendant que le jury envoie.",
+      "gridPos": {"h": 5, "w": 4, "x": 4, "y": 4},
+      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
+      "targets": [{"refId": "A", "expr": "sum(rate(hk_logs_accepted_total[30s]))"}],
+      "options": {"colorMode": "background", "graphMode": "area", "reduceOptions": {"calcs": ["min"]}},
+      "fieldConfig": {"defaults": {"unit": "short", "decimals": 0, "noValue": "pas de mesure",
+        "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "green", "value": 1}]}}, "overrides": []}
+    },
+    {
+      "id": 5, "type": "stat", "title": "La panne a été signalée par l'API",
+      "description": "hk_storage_healthy{node=\"n2\"} est passé à 0 pendant la période : la solution n'a pas caché la panne.",
+      "gridPos": {"h": 5, "w": 4, "x": 8, "y": 4},
+      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
+      "targets": [{"refId": "A", "expr": "1 - min_over_time(hk_storage_healthy{node=\"n2\"}[$__range])"}],
+      "options": {"colorMode": "background", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"]}},
+      "fieldConfig": {"defaults": {"noValue": "pas de mesure",
+        "mappings": [{"type": "value", "options": {"0": {"text": "pas de panne vue", "color": "blue", "index": 0}, "1": {"text": "OUI", "color": "green", "index": 1}}}],
+        "thresholds": {"mode": "absolute", "steps": [{"color": "blue", "value": null}, {"color": "green", "value": 1}]}}, "overrides": []}
+    },
+    {
+      "id": 6, "type": "stat", "title": "Retard de copie vers N2",
+      "gridPos": {"h": 5, "w": 4, "x": 12, "y": 4},
+      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
+      "targets": [{"refId": "A", "expr": "hk_replication_lag_seconds{node=\"n2\"}"}],
+      "options": {"colorMode": "background", "graphMode": "area", "reduceOptions": {"calcs": ["lastNotNull"]}},
+      "fieldConfig": {"defaults": {"unit": "s", "noValue": "pas de mesure",
+        "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "orange", "value": 30}, {"color": "red", "value": 120}]}}, "overrides": []}
+    },
+    {
+      "id": 7, "type": "stat", "title": "Objets encore à copier vers N2",
+      "gridPos": {"h": 5, "w": 4, "x": 16, "y": 4},
+      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
+      "targets": [{"refId": "A", "expr": "hk_replication_pending_objects{node=\"n2\"}"}],
+      "options": {"colorMode": "background", "graphMode": "area", "reduceOptions": {"calcs": ["lastNotNull"]}},
+      "fieldConfig": {"defaults": {"decimals": 0, "noValue": "pas de mesure",
+        "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "orange", "value": 1}]}}, "overrides": []}
+    },
+    {
+      "id": 8, "type": "stat", "title": "N2 a rattrapé N1 (nombre d'objets)",
+      "description": "Écart entre le nombre d'objets de N1 et de N2 relevé par MinIO. 0 = rattrapage complet.",
+      "gridPos": {"h": 5, "w": 4, "x": 20, "y": 4},
+      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
+      "targets": [{"refId": "A", "expr": "abs(max(minio_cluster_usage_object_total{node=\"n1\"}) - max(minio_cluster_usage_object_total{node=\"n2\"}))"}],
+      "options": {"colorMode": "background", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"]}},
+      "fieldConfig": {"defaults": {"decimals": 0, "noValue": "pas de mesure",
+        "mappings": [{"type": "value", "options": {"0": {"text": "OUI", "color": "green", "index": 0}}}],
+        "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "orange", "value": 1}]}}, "overrides": []}
+    },
+
+    {"type": "row", "title": "Lecture experte", "collapsed": false, "gridPos": {"h": 1, "w": 24, "x": 0, "y": 9}, "id": 10, "panels": []},
+    {
+      "id": 11, "type": "state-timeline", "title": "Disponibilité : constatée par sonde / déclarée par l'API",
+      "gridPos": {"h": 8, "w": 24, "x": 0, "y": 10},
+      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
+      "targets": [
+        {"refId": "A", "expr": "probe_success{job=\"probes\"}", "legendFormat": "sonde · {{service}}"},
+        {"refId": "B", "expr": "hk_storage_healthy", "legendFormat": "API · {{node}}"}
+      ],
+      "options": {"showValue": "never", "mergeValues": true, "alignValue": "left", "rowHeight": 0.8},
+      "fieldConfig": {"defaults": {
+        "mappings": [{"type": "value", "options": {"0": {"text": "indisponible", "color": "red", "index": 0}, "1": {"text": "disponible", "color": "green", "index": 1}}}],
+        "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "green", "value": 1}]}}, "overrides": []}
+    },
+    {
+      "id": 12, "type": "timeseries", "title": "Retard de réplication par nœud",
+      "gridPos": {"h": 8, "w": 8, "x": 0, "y": 18},
+      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
+      "targets": [{"refId": "A", "expr": "hk_replication_lag_seconds", "legendFormat": "{{node}}"}],
+      "fieldConfig": {"defaults": {"unit": "s"}, "overrides": []}
+    },
+    {
+      "id": 13, "type": "timeseries", "title": "Objets en attente de copie par nœud",
+      "gridPos": {"h": 8, "w": 8, "x": 8, "y": 18},
+      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
+      "targets": [{"refId": "A", "expr": "hk_replication_pending_objects", "legendFormat": "{{node}}"}],
+      "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []}
+    },
+    {
+      "id": 14, "type": "timeseries", "title": "Écritures d'objets par nœud : réussies / échouées (/s)",
+      "gridPos": {"h": 8, "w": 8, "x": 16, "y": 18},
+      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
+      "targets": [{"refId": "A", "expr": "sum by (node, result) (rate(hk_replication_writes_total[30s]))", "legendFormat": "{{node}} {{result}}"}],
+      "fieldConfig": {"defaults": {"unit": "short"}, "overrides": [
+        {"matcher": {"id": "byRegexp", "options": ".*failed"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "red"}}]}
+      ]}
+    },
+    {
+      "id": 15, "type": "timeseries", "title": "Objets et volume par archive (MinIO)",
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 26},
+      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
+      "targets": [
+        {"refId": "A", "expr": "max by (node) (minio_cluster_usage_object_total)", "legendFormat": "objets {{node}}"},
+        {"refId": "B", "expr": "max by (node) (minio_cluster_usage_total_bytes)", "legendFormat": "octets {{node}}"}
+      ],
+      "fieldConfig": {"defaults": {"unit": "short"}, "overrides": [
+        {"matcher": {"id": "byRegexp", "options": "octets.*"}, "properties": [{"id": "unit", "value": "bytes"}, {"id": "custom.axisPlacement", "value": "right"}]}
+      ]}
+    },
+    {
+      "id": 16, "type": "timeseries", "title": "Codes HTTP de l'API pendant la panne (/s) et /health",
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 26},
+      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
+      "targets": [
+        {"refId": "A", "expr": "sum by (code) (rate(hk_http_requests_total{route=\"/ingest/batch\"}[30s]))", "legendFormat": "/ingest/batch {{code}}"},
+        {"refId": "B", "expr": "sum by (code) (rate(hk_http_requests_total{route=\"/health\"}[30s]))", "legendFormat": "/health {{code}}"}
+      ],
+      "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []}
+    }
+  ]
+}
