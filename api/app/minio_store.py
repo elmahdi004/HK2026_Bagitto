@@ -10,10 +10,14 @@ from __future__ import annotations
 
 import asyncio
 import io
+import time
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 from minio import Minio
 from minio.error import S3Error
+
+from .metrics import metrics
 
 BUCKET = "logs"
 MINIO_HOSTS = {"n1": "warm-n1:9000", "n2": "cold-n2:9000", "n3": "cold-n3:9000"}
@@ -26,17 +30,39 @@ class MinioStore:
             node: Minio(host, access_key=user, secret_key=password, secure=False)
             for node, host in MINIO_HOSTS.items()
         }
+        # Pool dédié : les lectures du vérificateur ne doivent pas prendre les
+        # threads dont les PUT de réplication ont besoin (et inversement).
+        self.pool = ThreadPoolExecutor(max_workers=16, thread_name_prefix="minio")
+
+    def close(self) -> None:
+        self.pool.shutdown(wait=False, cancel_futures=True)
+
+    async def _run(self, fn, timeout: float):
+        loop = asyncio.get_running_loop()
+        return await asyncio.wait_for(loop.run_in_executor(self.pool, fn), timeout=timeout)
 
     async def put(self, node: str, key: str, data: bytes, timeout: float = 4.0) -> str | None:
         client = self.clients[node]
+        kind = "manifest" if key.startswith("manifests/") else "object"
 
         def _put() -> str | None:
-            result = client.put_object(
-                BUCKET, key, io.BytesIO(data), length=len(data), content_type="application/json"
-            )
-            return result.version_id
+            started = time.perf_counter()
+            cpu_started = time.thread_time()
+            try:
+                result = client.put_object(
+                    BUCKET, key, io.BytesIO(data), length=len(data),
+                    content_type="application/json",
+                )
+                return result.version_id
+            finally:
+                metrics.replication_put.labels(node=node, kind=kind).observe(
+                    time.perf_counter() - started
+                )
+                metrics.replication_put_cpu.labels(node=node, kind=kind).observe(
+                    time.thread_time() - cpu_started
+                )
 
-        return await asyncio.wait_for(asyncio.to_thread(_put), timeout=timeout)
+        return await self._run(_put, timeout)
 
     async def get(self, node: str, key: str, timeout: float = 4.0) -> bytes | None:
         client = self.clients[node]
@@ -54,7 +80,7 @@ class MinioStore:
                 response.close()
                 response.release_conn()
 
-        return await asyncio.wait_for(asyncio.to_thread(_get), timeout=timeout)
+        return await self._run(_get, timeout)
 
     async def bucket_ok(self, node: str, timeout: float = 2.0) -> bool:
         client = self.clients[node]
@@ -66,7 +92,7 @@ class MinioStore:
                 return False
 
         try:
-            return await asyncio.wait_for(asyncio.to_thread(_check), timeout=timeout)
+            return await self._run(_check, timeout)
         except Exception:  # noqa: BLE001
             return False
 

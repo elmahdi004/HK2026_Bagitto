@@ -17,6 +17,8 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any
 
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
 from . import hklib
 from .privacy import encrypt_for_subject, redact_secrets
 from .validation import parse_datetime
@@ -44,6 +46,34 @@ class ArchiveBundle:
     rows: list[tuple[Any, ...]]
     redactions: dict[str, int]
     event_count: int
+    copy_bytes: bytes = b""
+
+
+def _copy_field(value: Any) -> str:
+    """Représentation texte d'une valeur pour `COPY ... FROM STDIN`.
+
+    psycopg écrivait chaque ligne par un aller-retour Python (500 `await` par
+    lot, ~30 ms de CPU) ; un tampon unique construit hors de la boucle
+    d'événements ramène ce coût à quelques millisecondes.
+    """
+    if value is None:
+        return r"\N"
+    if isinstance(value, str):
+        if "\\" in value or "\t" in value or "\n" in value or "\r" in value:
+            value = (value.replace("\\", "\\\\").replace("\t", "\\t")
+                          .replace("\n", "\\n").replace("\r", "\\r"))
+        return value
+    if isinstance(value, int):
+        return str(value)
+    if isinstance(value, datetime):
+        return value.isoformat(sep=" ")
+    return str(value)
+
+
+def copy_buffer(rows: list[tuple[Any, ...]]) -> bytes:
+    if not rows:
+        return b""
+    return ("\n".join("\t".join(_copy_field(value) for value in row) for row in rows) + "\n").encode("utf-8")
 
 
 def iso_z(value: datetime) -> str:
@@ -58,6 +88,7 @@ def build_archive(
     key_fingerprint: str,
     subject_keys: dict[str, bytes | None],
     hmac_key: str,
+    pseudo_cache: dict[str, str] | None = None,
 ) -> ArchiveBundle:
     batch_id = batch["batch_id"]
     logs: list[dict[str, Any]] = batch["logs"]
@@ -71,13 +102,15 @@ def build_archive(
     redactions = {"token": 0, "password": 0, "cookie": 0, "key": 0}
     # Les pools (sujets, acteurs, IP) sont petits : mettre en cache évite de
     # recalculer le même HMAC des centaines de fois dans un lot de 500.
-    pseudo_cache: dict[str, str] = {}
+    cache = dict(pseudo_cache or {})
+    fast_pseudonym = hklib.pseudonym_factory(hmac_key)
+    cipher_cache: dict[bytes, AESGCM] = {}
 
     def pseudo(value: str) -> str:
-        cached = pseudo_cache.get(value)
+        cached = cache.get(value)
         if cached is None:
-            cached = hklib.pseudonym(hmac_key, value)
-            pseudo_cache[value] = cached
+            cached = fast_pseudonym(value)
+            cache[value] = cached
         return cached
 
     for index, event in enumerate(logs):
@@ -90,6 +123,12 @@ def build_archive(
         subject_key = subject_keys.get(subject_pseudo)
         if subject_key is None:  # sujet effacé : clé jetable, jamais conservée
             subject_key = os.urandom(32)
+            cipher = AESGCM(subject_key)
+        else:
+            cipher = cipher_cache.get(subject_key)
+            if cipher is None:
+                cipher = AESGCM(subject_key)
+                cipher_cache[subject_key] = cipher
 
         redacted_text, counts = redact_secrets(event["free_text"])
         action_text, action_counts = redact_secrets(event["action"])
@@ -105,7 +144,7 @@ def build_archive(
             "actor": event["actor"],
             "free_text": redacted_text,
         }
-        encrypted = encrypt_for_subject(subject_key, sensitive, f"{batch_id}:{log_id}")
+        encrypted = encrypt_for_subject(subject_key, sensitive, f"{batch_id}:{log_id}", cipher=cipher)
 
         stored_logs.append(
             {
@@ -188,4 +227,5 @@ def build_archive(
         rows=rows,
         redactions=redactions,
         event_count=len(logs),
+        copy_bytes=copy_buffer(rows),
     )

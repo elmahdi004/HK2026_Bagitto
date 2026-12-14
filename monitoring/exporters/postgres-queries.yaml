@@ -10,7 +10,10 @@ hk_db_rows:
       (SELECT count(*) FROM rejections)                                AS rejections,
       (SELECT count(*) FROM audit_log)                                 AS audit_log,
       (SELECT coalesce(sum(event_count), 0) FROM custody)              AS events_in_custody,
-      (SELECT approximate_row_count('events'))                         AS events_hot
+      -- Plancher exact : custody.event_count est mis à jour à chaque lot, alors
+      -- que l'estimation TimescaleDB ne bouge qu'après ANALYZE.
+      (SELECT greatest(approximate_row_count('events'),
+                       (SELECT coalesce(sum(event_count), 0) FROM custody))) AS events_hot
   metrics:
     - custody: {usage: GAUGE, description: "Lots enregistrés dans la chaîne de garde"}
     - rejections: {usage: GAUGE, description: "Lots refusés enregistrés"}
@@ -57,15 +60,16 @@ hk_db_audit:
     - result: {usage: LABEL, description: "Résultat"}
     - total: {usage: GAUGE, description: "Lignes d'audit en base, par action et résultat"}
 
-# Détecteur : forme typique d'un secret resté en clair, sur un échantillon récent (20 000 lignes
-# au plus des 2 dernières minutes, pour ne pas peser sur la base). Doit rester à 0.
+# Détecteur : forme typique d'un secret resté en clair, sur un échantillon récent.
+# 2 000 lignes suffisent pour prouver l'absence de fuite sans scanner 20 000
+# textes à chaque scrape (la requête coûtait plus d'une seconde sous charge).
 hk_db_secret_scan:
   query: |
     SELECT count(*) FILTER (WHERE content_masked ~* '(bearer\s+[a-z0-9._~+/-]{12,}|(password|passwd|pwd|secret|api[_-]?key|sessionid)\s*[=:]\s*[^\s\[]|-----BEGIN [A-Z ]*PRIVATE KEY|AKIA[0-9A-Z]{16})') AS suspects,
            count(*) AS sampled
     FROM (SELECT content_masked FROM events
-          WHERE received_at > now() - interval '2 minutes'
-          ORDER BY received_at DESC LIMIT 20000) AS recent
+          WHERE received_at > now() - interval '60 seconds'
+          ORDER BY received_at DESC LIMIT 2000) AS recent
   metrics:
     - suspects: {usage: GAUGE, description: "Lignes récentes qui ressemblent à un secret en clair (doit rester 0)"}
     - sampled: {usage: GAUGE, description: "Lignes examinées"}

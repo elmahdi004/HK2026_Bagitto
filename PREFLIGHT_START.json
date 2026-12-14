@@ -1,0 +1,35 @@
+{
+  "format": "HK2026-PREFLIGHT/1.0",
+  "generated_at": "2026-12-14T14:30:10.825085+00:00",
+  "stage": "start",
+  "submission": "HK2026_chronos",
+  "result": "PASS",
+  "checks": [
+    {
+      "check": "validateur_public_structure",
+      "status": "PASS",
+      "detail": "Résultat public: PASS"
+    },
+    {
+      "check": "fichiers_secrets",
+      "status": "PASS",
+      "detail": "[]"
+    },
+    {
+      "check": "liens_hors_rendu",
+      "status": "PASS",
+      "detail": "[]"
+    },
+    {
+      "check": "chemins_personnels",
+      "status": "PASS",
+      "detail": "[]"
+    },
+    {
+      "check": "fichiers_superieurs_100_mio",
+      "status": "PASS",
+      "detail": "[]"
+    }
+  ],
+  "notice": "Le préflight public ne remplace pas les scénarios privés du jury."
+}

@@ -40,7 +40,9 @@ scrape_configs:
 
   # la base, lue directement (vérité terrain indépendante des compteurs de l'API)
   - job_name: postgres
-    scrape_interval: 5s
+    # Vérité terrain : 10 s suffit pour les fenêtres de 30 s des tableaux de
+    # bord, tout en laissant la base respirer pour le COPY d'ingestion.
+    scrape_interval: 10s
     static_configs:
       - targets: ["postgres-exporter:9187"]
 

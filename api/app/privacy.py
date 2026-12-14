@@ -65,6 +65,21 @@ SECRET_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
 
 KINDS = ("token", "password", "cookie", "key")
 
+# Pour chaque motif, les sous-chaînes (en minuscules) qui doivent apparaître
+# pour qu'il puisse correspondre. Un texte d'action ordinaire ne déclenche donc
+# aucun des dix scans regex, même s'il contient un mot comme « token ».
+_PATTERN_HINTS: tuple[tuple[str, ...], ...] = (
+    ("begin",),
+    ("bearer",),
+    ("eyj",),
+    ("cookie",),
+    ("pass", "pwd"),
+    ("key", "secret"),
+    ("token", "session"),
+    ("akia",),
+    ("secret",),
+)
+
 # Pré-filtre bon marché : si aucun mot-clé déclencheur n'est présent, aucun des
 # motifs ci-dessus ne peut correspondre. La très grande majorité des événements
 # (et des champs `action`) ne contient aucun secret : on évite alors 10 passes
@@ -79,10 +94,14 @@ def redact_secrets(text: str) -> tuple[str, dict[str, int]]:
     counts = {kind: 0 for kind in KINDS}
     if not _SECRET_HINT.search(text):
         return text, counts
-    for kind, pattern in SECRET_PATTERNS:
+    lower = text.lower()
+    for (kind, pattern), hints in zip(SECRET_PATTERNS, _PATTERN_HINTS):
+        if not any(hint in lower for hint in hints):
+            continue
         text, found = pattern.subn(f"[REDACTED:{kind}]", text)
         if found:
             counts[kind] += found
+            lower = text.lower()
     return text, counts
 
 
@@ -114,9 +133,11 @@ def _plaintext(value: dict[str, Any]) -> bytes:
     return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
 
 
-def encrypt_for_subject(subject_key: bytes, value: dict[str, Any], aad: str) -> str:
+def encrypt_for_subject(subject_key: bytes, value: dict[str, Any], aad: str,
+                        cipher: AESGCM | None = None) -> str:
     nonce = os.urandom(12)
-    ciphertext = AESGCM(subject_key).encrypt(nonce, _plaintext(value), aad.encode("utf-8"))
+    aead = cipher if cipher is not None else AESGCM(subject_key)
+    ciphertext = aead.encrypt(nonce, _plaintext(value), aad.encode("utf-8"))
     return base64.b64encode(nonce + ciphertext).decode("ascii")
 
 

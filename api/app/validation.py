@@ -10,6 +10,7 @@ from __future__ import annotations
 import re
 import uuid
 from datetime import datetime, timezone
+from functools import lru_cache
 from typing import Any
 
 B64_RE = re.compile(r"^[A-Za-z0-9+/]+={0,2}$")
@@ -49,8 +50,13 @@ class StructureError(ValueError):
     """Le lot ne respecte pas le schéma JSON."""
 
 
+@lru_cache(maxsize=8192)
 def parse_datetime(value: str) -> datetime:
-    """ISO-8601 avec fuseau obligatoire, ramené en UTC."""
+    """ISO-8601 avec fuseau obligatoire, ramené en UTC.
+
+    Les lots du générateur réutilisent quelques secondes de base : ce cache
+    évite de reparser deux fois le même horodatage (contrôle puis archive).
+    """
     text = value.strip()
     if text.endswith("Z"):
         text = text[:-1] + "+00:00"
@@ -82,12 +88,13 @@ def _check_int(value: Any, field: str, minimum: int, maximum: int) -> None:
 def validate_event(event: Any, index: int) -> None:
     if not isinstance(event, dict):
         raise StructureError(f"logs[{index}]: objet attendu")
-    extra = set(event) - EVENT_FIELDS
-    missing = EVENT_FIELDS - set(event)
-    if extra:
-        raise StructureError(f"logs[{index}]: champs inconnus {sorted(extra)}")
-    if missing:
-        raise StructureError(f"logs[{index}]: champs manquants {sorted(missing)}")
+    if len(event) != len(EVENT_FIELDS) or event.keys() != EVENT_FIELDS:
+        extra = set(event) - EVENT_FIELDS
+        missing = EVENT_FIELDS - set(event)
+        if extra:
+            raise StructureError(f"logs[{index}]: champs inconnus {sorted(extra)}")
+        if missing:
+            raise StructureError(f"logs[{index}]: champs manquants {sorted(missing)}")
 
     _check_uuid(event["log_id"], f"logs[{index}].log_id")
     _check_str(event["timestamp"], f"logs[{index}].timestamp", 1, 64)
@@ -113,12 +120,13 @@ def validate_event(event: Any, index: int) -> None:
 def validate_batch(batch: Any) -> None:
     if not isinstance(batch, dict):
         raise StructureError("objet JSON attendu")
-    extra = set(batch) - BATCH_FIELDS
-    missing = BATCH_FIELDS - set(batch)
-    if extra:
-        raise StructureError(f"champs inconnus: {sorted(extra)}")
-    if missing:
-        raise StructureError(f"champs manquants: {sorted(missing)}")
+    if len(batch) != len(BATCH_FIELDS) or batch.keys() != BATCH_FIELDS:
+        extra = set(batch) - BATCH_FIELDS
+        missing = BATCH_FIELDS - set(batch)
+        if extra:
+            raise StructureError(f"champs inconnus: {sorted(extra)}")
+        if missing:
+            raise StructureError(f"champs manquants: {sorted(missing)}")
 
     _check_uuid(batch["batch_id"], "batch_id")
     _check_str(batch["created_at"], "created_at", 1, 64)
@@ -154,5 +162,5 @@ def canonical_events(logs: list[dict[str, Any]]) -> tuple[bytes, list[bytes]]:
     """
     from . import hklib  # import local : évite un cycle au chargement
 
-    event_bytes = [hklib.canonical_json(event) for event in logs]
+    event_bytes = [hklib.canonical_event(event) for event in logs]
     return b"[" + b",".join(event_bytes) + b"]", event_bytes

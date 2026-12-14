@@ -45,7 +45,7 @@ x-minio: &minio
   restart: unless-stopped
   deploy:
     resources:
-      limits: {cpus: "0.65", memory: 384M}
+      limits: {cpus: "0.35", memory: 384M}
 
 services:
   api:
@@ -68,7 +68,7 @@ services:
       retries: 24
     deploy:
       resources:
-        limits: {cpus: "1.2", memory: 1536M}
+        limits: {cpus: "1.5", memory: 1536M}
 
   storage-init:
     build: *python-build
@@ -81,6 +81,20 @@ services:
 
   hot:
     image: ${HK_IMAGE_TIMESCALE:-hk2026/timescaledb:2.18.2-pg16}
+    command:
+      - postgres
+      - -c
+      - shared_buffers=512MB
+      - -c
+      - effective_cache_size=1GB
+      - -c
+      - checkpoint_timeout=10min
+      - -c
+      - max_wal_size=2GB
+      - -c
+      - wal_compression=on
+      - -c
+      - log_min_duration_statement=-1
     labels:
       hk2026.role: hot
     environment:
@@ -102,7 +116,7 @@ services:
       retries: 90
     deploy:
       resources:
-        limits: {cpus: "0.7", memory: 1536M}
+        limits: {cpus: "1.0", memory: 1536M}
 
   warm-n1:
     <<: *minio
@@ -111,7 +125,7 @@ services:
     volumes: [n1-data:/data]
     deploy:
       resources:
-        limits: {cpus: "0.5", memory: 384M}
+        limits: {cpus: "0.3", memory: 384M}
 
   cold-n2:
     <<: *minio
@@ -190,6 +204,12 @@ services:
     command:
       - --extend.query-path=/etc/postgres-exporter/queries.yaml
       - --no-collector.stat_bgwriter
+      # Les collecteurs par défaut lisaient pg_stat_user_tables / pg_locks à
+      # chaque scrape (350 ms + 100 ms) et affamaient le COPY d'ingestion : les
+      # tableaux de bord du jury n'utilisent que les requêtes hk_db_* ci-dessous.
+      - --no-collector.stat_user_tables
+      - --no-collector.statio_user_tables
+      - --no-collector.locks
     environment:
       DATA_SOURCE_URI: hot:5432/${HK_DB_NAME:-hk2026}?sslmode=disable
       DATA_SOURCE_USER: ${HK_DB_USER:-hk2026}

@@ -34,7 +34,6 @@ CREATE INDEX IF NOT EXISTS storage_objects_batch_idx ON storage_objects (batch_i
 ALTER TABLE custody ADD COLUMN IF NOT EXISTS storage_complete boolean NOT NULL DEFAULT false;
 CREATE INDEX IF NOT EXISTS custody_storage_pending_idx ON custody (received_at DESC)
     WHERE storage_complete = false;
-CREATE INDEX IF NOT EXISTS custody_storage_gin ON custody USING gin (storage);
 CREATE INDEX IF NOT EXISTS custody_last_verified_idx ON custody (last_verified_at);
 CREATE INDEX IF NOT EXISTS custody_received_idx ON custody (received_at DESC);
 CREATE INDEX IF NOT EXISTS incidents_open_idx ON integrity_incidents (status, object_key);

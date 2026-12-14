@@ -66,6 +66,33 @@ class metrics:  # noqa: N801 - espace de noms, comme dans le socle
     chain_valid = Gauge("hk_chain_valid", "1 si la chaîne recalculée est intacte", ["chain"])
     audit_entries = Counter("hk_audit_entries_total", "Lignes ajoutées au journal d'audit", ["action", "result"])
     forensic_denials = Counter("hk_forensic_denials_total", "Accès forensiques refusés par motif", ["reason"])
+    # Diagnostic interne (facultatif) : où passe le temps d'une réception.
+    ingestion_stage = Histogram(
+        "hk_ingestion_stage_seconds", "Durée des étapes internes d'ingestion", ["stage"],
+        buckets=(0.001, 0.002, 0.005, 0.01, 0.02, 0.03, 0.05, 0.075, 0.1, 0.2, 0.5, 1.0),
+    )
+    pool_size = Gauge("hk_db_pool_size", "Connexions ouvertes dans le pool asynchrone")
+    pool_idle = Gauge("hk_db_pool_idle", "Connexions inactives dans le pool asynchrone")
+    ingestion_cpu = Histogram(
+        "hk_ingestion_cpu_seconds", "Temps CPU (thread) des étapes d'ingestion", ["stage"],
+        buckets=(0.001, 0.002, 0.005, 0.01, 0.02, 0.03, 0.05, 0.075, 0.1, 0.2, 0.5, 1.0),
+    )
+    replication_put = Histogram(
+        "hk_replication_put_seconds", "Durée d'un PUT MinIO", ["node", "kind"],
+        buckets=(0.001, 0.002, 0.005, 0.01, 0.02, 0.03, 0.05, 0.075, 0.1, 0.2, 0.5, 1.0),
+    )
+    replication_put_cpu = Histogram(
+        "hk_replication_put_cpu_seconds", "Temps CPU (thread) d'un PUT MinIO", ["node", "kind"],
+        buckets=(0.001, 0.002, 0.005, 0.01, 0.02, 0.03, 0.05, 0.075, 0.1, 0.2, 0.5, 1.0),
+    )
+    replication_stage = Histogram(
+        "hk_replication_stage_seconds", "Durée des étapes de réplication", ["stage"],
+        buckets=(0.001, 0.002, 0.005, 0.01, 0.02, 0.03, 0.05, 0.075, 0.1, 0.2, 0.5, 1.0),
+    )
+    replication_stage_cpu = Histogram(
+        "hk_replication_stage_cpu_seconds", "Temps CPU des étapes de réplication", ["stage"],
+        buckets=(0.001, 0.002, 0.005, 0.01, 0.02, 0.03, 0.05, 0.075, 0.1, 0.2, 0.5, 1.0),
+    )
 
 
 def init_label_sets(team: str) -> None:
@@ -92,6 +119,19 @@ def init_label_sets(team: str) -> None:
         metrics.rejections.labels(cause=cause)
     for reason in DENIAL_REASONS:
         metrics.forensic_denials.labels(reason=reason)
+    for stage in ("checks", "keys", "archive", "archive_queue", "archive_run",
+                  "db", "db_lock_wait", "db_conn_wait", "db_head", "db_custody",
+                  "db_copy", "db_manifest", "db_commit"):
+        metrics.ingestion_stage.labels(stage=stage)
+    for stage in ("checks", "keys", "archive", "db", "total"):
+        metrics.ingestion_cpu.labels(stage=stage)
+    for node in NODES:
+        for kind in ("object", "manifest"):
+            metrics.replication_put.labels(node=node, kind=kind)
+            metrics.replication_put_cpu.labels(node=node, kind=kind)
+    for stage in ("context", "progress", "total"):
+        metrics.replication_stage.labels(stage=stage)
+        metrics.replication_stage_cpu.labels(stage=stage)
     for state in ("active", "erased"):
         metrics.privacy_subjects.labels(state=state).set(0)
     for action in (

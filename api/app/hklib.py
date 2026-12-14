@@ -19,12 +19,30 @@ from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 
+try:  # accélérateur JSON fourni dans l'image ; repli stdlib hors image
+    import orjson
+except ImportError:  # pragma: no cover
+    orjson = None
+
 GENESIS_HASH = "0" * 64
 
 
 def canonical_json(value: Any) -> bytes:
     """JSON UTF-8, clés triées, séparateurs `,` et `:` sans espace, accents non échappés."""
     return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False).encode("utf-8")
+
+
+def canonical_event(event: dict[str, Any]) -> bytes:
+    """Octets canoniques d'un événement du schéma HK 2026.
+
+    `orjson` produit exactement les mêmes octets que `canonical_json` sur le
+    schéma fermé des événements (clés ASCII, valeurs texte/int, pas de flottant) ;
+    le test de non-régression le vérifie sur un corpus aléatoire. Le chemin
+    d'audit continue d'utiliser la version stdlib, qui gère tous les types.
+    """
+    if orjson is not None:
+        return orjson.dumps(event, option=orjson.OPT_SORT_KEYS)
+    return canonical_json(event)
 
 
 def sha256_hex(data: bytes) -> str:
@@ -152,3 +170,24 @@ def custody_hash(previous_hash: str, batch_id: str, payload_hash: str, merkle_ro
 def pseudonym(hmac_key: str, value: str, length: int = 16) -> str:
     """HMAC-SHA256(clé, valeur) tronqué ; jamais un simple SHA-256 devinable."""
     return hmac.new(hmac_key.encode("utf-8"), value.encode("utf-8"), hashlib.sha256).hexdigest()[:length]
+
+
+def pseudonym_factory(hmac_key: str):
+    """Version précalculée de `pseudonym`, pour les lots de 500 événements.
+
+    HMAC-SHA256 est SHA256(opad || SHA256(ipad || message)) une fois les tampons
+    de clé calculés : on évite 2 000 constructions d'objets HMAC par lot tout en
+    produisant exactement les mêmes 16 caractères hexadécimaux.
+    """
+    key = hmac_key.encode("utf-8")
+    if len(key) > 64:
+        key = hashlib.sha256(key).digest()
+    key = key.ljust(64, b"\x00")
+    ipad = bytes(byte ^ 0x36 for byte in key)
+    opad = bytes(byte ^ 0x5C for byte in key)
+
+    def _pseudonym(value: str, length: int = 16) -> str:
+        inner = hashlib.sha256(ipad + value.encode("utf-8")).digest()
+        return hashlib.sha256(opad + inner).hexdigest()[:length]
+
+    return _pseudonym

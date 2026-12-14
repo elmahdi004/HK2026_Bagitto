@@ -21,14 +21,22 @@ import asyncio
 import hashlib
 import hmac
 import json
+import os
 import re
 import time
 import uuid
 from collections import deque
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 from functools import partial
+from pathlib import Path
 from typing import Any
+
+try:  # accélérateur JSON (roue fournie) ; repli stdlib pour les tests hors image
+    import orjson
+except ImportError:  # pragma: no cover
+    orjson = None
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, Response
@@ -59,7 +67,11 @@ VERIFY_SAMPLE = 24
 VERIFY_WORKERS = 8
 REPLICATION_WORKERS = 6
 REPLICATION_LIMIT = 200
-REPLICATION_MAX_PAYLOADS = 400
+REPLICATION_MAX_PAYLOADS = 800
+# Si la file de réplication est saturée, les octets sont déposés sur ce disque
+# local avant d'être oubliés de la mémoire : un redémarrage de N1 ne peut plus
+# laisser un lot durable en base sans aucune copie reconstructible.
+REPLICATION_SPOOL_DIR = Path("/tmp/hk-repl-spool")
 
 # Extension du schéma fourni. La migration 002 le crée sur un volume neuf ;
 # l'API le rejoue au démarrage pour les volumes déjà existants.
@@ -87,12 +99,18 @@ CREATE INDEX IF NOT EXISTS storage_objects_batch_idx ON storage_objects (batch_i
 ALTER TABLE custody ADD COLUMN IF NOT EXISTS storage_complete boolean NOT NULL DEFAULT false;
 CREATE INDEX IF NOT EXISTS custody_storage_pending_idx ON custody (received_at DESC)
     WHERE storage_complete = false;
-CREATE INDEX IF NOT EXISTS custody_storage_gin ON custody USING gin (storage);
 CREATE INDEX IF NOT EXISTS custody_last_verified_idx ON custody (last_verified_at);
 CREATE INDEX IF NOT EXISTS custody_received_idx ON custody (received_at DESC);
 CREATE INDEX IF NOT EXISTS incidents_open_idx ON integrity_incidents (status, object_key);
 CREATE INDEX IF NOT EXISTS audit_lookup_idx ON audit_log (action, result, at DESC);
 CREATE INDEX IF NOT EXISTS rejections_cause_idx ON rejections (cause, at DESC);
+-- Index d'écriture inutiles pour les requêtes réellement servies : chacun
+-- ajoutait ~5 ms au COPY de 500 événements, soit ~15 % du budget d'ingestion.
+DROP INDEX IF EXISTS events_subject;
+DROP INDEX IF EXISTS events_action;
+DROP INDEX IF EXISTS events_event_type;
+DROP INDEX IF EXISTS events_log_id;
+DROP INDEX IF EXISTS custody_storage_gin;
 """
 
 COPY_EVENTS_SQL = (
@@ -115,6 +133,10 @@ AUDIT_ACTIONS = (
 
 class ReplayDetected(Exception):
     """Le lot a déjà été accepté (contrainte UNIQUE sur custody.batch_id)."""
+
+
+class CopyBufferFailed(Exception):
+    """Le tampon COPY a été refusé : repli sur l'écriture ligne par ligne."""
 
 
 def utcnow() -> datetime:
@@ -445,12 +467,17 @@ async def replicate_batch(app: FastAPI, batch_id: str,
     Le chemin nominal utilise les octets déjà en mémoire (aucun GET) ; après un
     redémarrage, la réconciliation relit l'objet sain depuis un autre nœud.
     """
+    manifest_started = time.perf_counter()
+    manifest_cpu = time.thread_time()
     manifest, state = await load_replication_context(app, batch_id)
+    metrics.replication_stage.labels(stage="context").observe(time.perf_counter() - manifest_started)
+    metrics.replication_stage_cpu.labels(stage="context").observe(time.thread_time() - manifest_cpu)
     if manifest is None:
         return
     expected_sha = manifest["object_sha256"]
     manifest_bytes = bytes(manifest["manifest_bytes"])
     if storage_is_complete(state):
+        clear_replication_spool(app, batch_id)
         await save_storage_progress(app, batch_id, [], {}, True)
         return
 
@@ -460,6 +487,12 @@ async def replicate_batch(app: FastAPI, batch_id: str,
 
     targets = [node for node in NODES if any(missing(node))]
     object_bytes = payload[0] if payload is not None else None
+    if object_bytes is None:
+        spooled = await read_replication_spool(app, batch_id)
+        if spooled is not None and hashlib.sha256(spooled[0]).hexdigest() == expected_sha:
+            object_bytes, manifest_bytes = spooled
+        else:
+            clear_replication_spool(app, batch_id)
     if object_bytes is None and any(missing(node)[0] for node in targets):
         object_bytes = await read_expected_object(app, batch_id, expected_sha)
         if object_bytes is None:
@@ -490,7 +523,51 @@ async def replicate_batch(app: FastAPI, batch_id: str,
             entries[node] = entry
         for row in node_rows:
             have_state.setdefault(node, set()).add(row[2])
-    await save_storage_progress(app, batch_id, rows, entries, storage_is_complete(have_state))
+    complete = storage_is_complete(have_state)
+    progress_started = time.perf_counter()
+    progress_cpu = time.thread_time()
+    await save_storage_progress(app, batch_id, rows, entries, complete)
+    metrics.replication_stage.labels(stage="progress").observe(time.perf_counter() - progress_started)
+    metrics.replication_stage_cpu.labels(stage="progress").observe(time.thread_time() - progress_cpu)
+    if complete:
+        clear_replication_spool(app, batch_id)
+
+
+def replication_spool_paths(app: FastAPI, batch_id: str) -> tuple[Path, Path]:
+    base = app.state.repl_spool / batch_id
+    return base.with_suffix(".obj"), base.with_suffix(".man")
+
+
+def store_replication_spool(app: FastAPI, batch_id: str,
+                            payload: tuple[bytes, bytes, str]) -> None:
+    """Filet de sécurité hors mémoire : octets d'origine avant l'oubli.
+
+    Le chemin nominal (file non saturée) ne touche jamais le disque. En cas de
+    panne prolongée d'un nœud, l'écriture de 300 Ko reste rare et bornée.
+    """
+    try:
+        obj_path, man_path = replication_spool_paths(app, batch_id)
+        app.state.repl_spool.mkdir(parents=True, exist_ok=True)
+        obj_path.write_bytes(payload[0])
+        man_path.write_bytes(payload[1])
+    except OSError:
+        pass
+
+
+async def read_replication_spool(app: FastAPI, batch_id: str) -> tuple[bytes, bytes] | None:
+    obj_path, man_path = replication_spool_paths(app, batch_id)
+    try:
+        return await asyncio.to_thread(obj_path.read_bytes), await asyncio.to_thread(man_path.read_bytes)
+    except OSError:
+        return None
+
+
+def clear_replication_spool(app: FastAPI, batch_id: str) -> None:
+    for path in replication_spool_paths(app, batch_id):
+        try:
+            path.unlink(missing_ok=True)
+        except OSError:
+            pass
 
 
 def schedule_replication(app: FastAPI, batch_id: str,
@@ -499,6 +576,7 @@ def schedule_replication(app: FastAPI, batch_id: str,
         return
     app.state.repl_queued.add(batch_id)
     if payload is not None and app.state.repl_queue.qsize() >= REPLICATION_MAX_PAYLOADS:
+        store_replication_spool(app, batch_id, payload)
         payload = None
     app.state.repl_queue.put_nowait((batch_id, payload))
 
@@ -638,20 +716,32 @@ async def prune_pow_window(app: FastAPI) -> int:
         return sum(count for _, count in window)
 
 
+async def required_pow_difficulty(app: FastAPI) -> int:
+    """Difficulté exigée, calculée sur les lots déjà validés de la dernière seconde.
+
+    La fenêtre ne compte que les lots dont la preuve de travail est valide : une
+    inondation de faux lots est rejetée sans faire basculer les clients légitimes
+    à 8 bits. Au-delà de 20 000 événements/s réellement acceptés, la bascule est
+    immédiate (le lot suivant exige 8 bits).
+    """
+    total = await prune_pow_window(app)
+    required = 8 if total > 20000 else 6
+    metrics.pow_difficulty.set(required)
+    return required
+
+
 async def register_pow_window(app: FastAPI, event_count: int) -> int:
-    """Ajoute le lot courant à la fenêtre et renvoie la difficulté exigée par le serveur."""
+    """Ajoute un lot dont la preuve est valide à la fenêtre glissante d'1 s."""
     async with app.state.pow_lock:
         now = time.monotonic()
         cutoff = now - 1.0
         window: deque[tuple[float, int]] = app.state.pow_window
         while window and window[0][0] < cutoff:
             window.popleft()
-        total = sum(count for _, count in window) + event_count
         window.append((now, event_count))
+        total = sum(count for _, count in window)
     metrics.pow_window_events.set(total)
-    required = 8 if total > 20000 else 6
-    metrics.pow_difficulty.set(required)
-    return required
+    return total
 
 
 async def db_watch(app: FastAPI) -> None:
@@ -670,6 +760,9 @@ async def db_watch(app: FastAPI) -> None:
             metrics.privacy_subjects.labels(state="active").set(int(row["active"]))
             metrics.privacy_subjects.labels(state="erased").set(int(row["erased"]))
             metrics.integrity_incidents_open.set(int(row["open_incidents"]))
+            pool_stats = app.state.db.get_stats()
+            metrics.pool_size.set(int(pool_stats.get("pool_size", 0)))
+            metrics.pool_idle.set(int(pool_stats.get("pool_available", 0)))
         except asyncio.CancelledError:
             raise
         except Exception:  # noqa: BLE001
@@ -682,7 +775,9 @@ async def analyze_loop(app: FastAPI) -> None:
 
     TimescaleDB renvoie 0 tant que les chunks récents n'ont pas été analysés :
     le tableau de bord de synthèse lirait alors « 0 événement ». Un ANALYZE
-    périodique (échantillonné, peu coûteux) garde la mesure véridique sous charge.
+    périodique garde la mesure véridique sous charge. Une passe complète coûte
+    quelques secondes sur un gros volume : on l'espace à 120 s ; l'exporteur
+    complète l'estimation avec la somme exacte de `custody.event_count`.
     """
     await asyncio.sleep(10)
     while True:
@@ -693,7 +788,7 @@ async def analyze_loop(app: FastAPI) -> None:
             raise
         except Exception:  # noqa: BLE001
             pass
-        await asyncio.sleep(30)
+        await asyncio.sleep(120)
 
 
 async def verify_custody_chain(app: FastAPI) -> bool:
@@ -959,19 +1054,37 @@ async def build_bundle(app: FastAPI, batch: dict[str, Any], received_at: datetim
                        canonical_event_bytes: list[bytes]) -> ArchiveBundle:
     settings: Settings = app.state.settings
     logs: list[dict[str, Any]] = batch["logs"]
-    pseudos = [hklib.pseudonym(settings.hmac_key, event["subject_id"]) for event in logs]
-    keys = await load_subject_keys(app, pseudos)
-    return await asyncio.to_thread(
-        partial(
-            build_archive,
+    started = time.perf_counter()
+    pseudo_cache = {
+        event["subject_id"]: hklib.pseudonym(settings.hmac_key, event["subject_id"])
+        for event in logs
+    }
+    keys_cpu_started = time.thread_time()
+    keys = await load_subject_keys(app, list(pseudo_cache.values()))
+    metrics.ingestion_stage.labels(stage="keys").observe(time.perf_counter() - started)
+    metrics.ingestion_cpu.labels(stage="keys").observe(time.thread_time() - keys_cpu_started)
+    archive_started = time.perf_counter()
+
+    def _build():
+        metrics.ingestion_stage.labels(stage="archive_queue").observe(time.perf_counter() - archive_started)
+        run_started = time.perf_counter()
+        run_cpu_started = time.thread_time()
+        result = build_archive(
             batch=batch,
             canonical_event_bytes=canonical_event_bytes,
             received_at=received_at,
             key_fingerprint=settings.generator_key_fingerprint,
             subject_keys=keys,
             hmac_key=settings.hmac_key,
+            pseudo_cache=pseudo_cache,
         )
-    )
+        metrics.ingestion_stage.labels(stage="archive_run").observe(time.perf_counter() - run_started)
+        metrics.ingestion_cpu.labels(stage="archive").observe(time.thread_time() - run_cpu_started)
+        return result
+
+    bundle = await asyncio.get_running_loop().run_in_executor(app.state.archive_pool, _build)
+    metrics.ingestion_stage.labels(stage="archive").observe(time.perf_counter() - archive_started)
+    return bundle
 
 
 async def append_batch(app: FastAPI, batch: dict[str, Any], bundle: ArchiveBundle,
@@ -981,15 +1094,26 @@ async def append_batch(app: FastAPI, batch: dict[str, Any], bundle: ArchiveBundl
     Le verrou sérialise la queue de chaîne ; la contrainte UNIQUE sur
     `previous_hash` reste la ceinture de sécurité ultime.
     """
+    lock_started = time.perf_counter()
+    copy_rows = False
     async with app.state.write_lock:
+        metrics.ingestion_stage.labels(stage="db_lock_wait").observe(
+            time.perf_counter() - lock_started
+        )
         for attempt in range(4):
+            conn_started = time.perf_counter()
             try:
                 async with app.state.db.connection(timeout=30) as conn:
-                    async with conn.transaction():
+                    metrics.ingestion_stage.labels(stage="db_conn_wait").observe(
+                        time.perf_counter() - conn_started
+                    )
+                    try:
+                        mark = time.perf_counter()
                         cur = await conn.execute(
                             "SELECT current_hash FROM custody ORDER BY seq DESC LIMIT 1"
                         )
                         head = await cur.fetchone()
+                        metrics.ingestion_stage.labels(stage="db_head").observe(time.perf_counter() - mark)
                         previous = head["current_hash"] if head else hklib.GENESIS_HASH
                         current = hklib.custody_hash(
                             previous,
@@ -1001,6 +1125,7 @@ async def append_batch(app: FastAPI, batch: dict[str, Any], bundle: ArchiveBundl
                             int(batch["pow_nonce"]),
                             int(batch["pow_difficulty"]),
                         )
+                        mark = time.perf_counter()
                         cur = await conn.execute(
                             "INSERT INTO custody (batch_id, source_module, key_fingerprint, created_at,"
                             " received_at, event_count, payload_hash, merkle_root, previous_hash,"
@@ -1024,10 +1149,24 @@ async def append_batch(app: FastAPI, batch: dict[str, Any], bundle: ArchiveBundl
                             ),
                         )
                         seq = int((await cur.fetchone())["seq"])
-                        async with conn.cursor() as copy_cursor:
-                            async with copy_cursor.copy(COPY_EVENTS_SQL) as copy:
-                                for row in bundle.rows:
-                                    await copy.write_row(row)
+                        metrics.ingestion_stage.labels(stage="db_custody").observe(time.perf_counter() - mark)
+                        mark = time.perf_counter()
+                        try:
+                            async with conn.cursor() as copy_cursor:
+                                async with copy_cursor.copy(COPY_EVENTS_SQL) as copy:
+                                    if copy_rows:
+                                        for row in bundle.rows:
+                                            await copy.write_row(row)
+                                    else:
+                                        await copy.write(bundle.copy_bytes)
+                        except Exception as exc:
+                            if copy_rows:
+                                raise
+                            # Format texte inattendu : la transaction est annulée
+                            # puis rejouée avec l'adaptation psycopg ligne à ligne.
+                            raise CopyBufferFailed from exc
+                        metrics.ingestion_stage.labels(stage="db_copy").observe(time.perf_counter() - mark)
+                        mark = time.perf_counter()
                         await conn.execute(
                             "INSERT INTO batch_manifests (batch_id, merkle_root, payload_hash,"
                             " object_sha256, manifest_bytes, created_at)"
@@ -1041,7 +1180,18 @@ async def append_batch(app: FastAPI, batch: dict[str, Any], bundle: ArchiveBundl
                                 received_at,
                             ),
                         )
-                        return seq, current
+                        metrics.ingestion_stage.labels(stage="db_manifest").observe(time.perf_counter() - mark)
+                    except BaseException:
+                        await conn.rollback()
+                        raise
+                    mark = time.perf_counter()
+                    await conn.commit()
+                    metrics.ingestion_stage.labels(stage="db_commit").observe(time.perf_counter() - mark)
+                    return seq, current
+            except CopyBufferFailed:
+                if attempt == 3:
+                    raise
+                copy_rows = True
             except pg_errors.UniqueViolation as exc:
                 constraint = getattr(exc.diag, "constraint_name", "") or ""
                 if "batch_id" in constraint:
@@ -1198,6 +1348,9 @@ async def lifespan(app: FastAPI):
     await ensure_schema(app)
 
     app.state.store = MinioStore(settings.minio_user, settings.minio_password)
+    # Chemin chaud isolé des threads réseau : une vérification d'intégrité ou
+    # un PUT MinIO lent ne retarde plus la construction d'une archive.
+    app.state.archive_pool = ThreadPoolExecutor(max_workers=4, thread_name_prefix="archive")
     app.state.kek = derive_kek(settings.master_key)
     app.state.write_lock = asyncio.Lock()
     app.state.audit_lock = asyncio.Lock()
@@ -1208,6 +1361,7 @@ async def lifespan(app: FastAPI):
     app.state.pow_window = deque()
     app.state.repl_queue = asyncio.Queue()
     app.state.repl_queued = set()
+    app.state.repl_spool = REPLICATION_SPOOL_DIR
     app.state.storage_health = {node: True for node in NODES}
     app.state.storage_checked = set()
     app.state.repl_stats = {node: {"pending": 0, "lag": 0.0} for node in NODES}
@@ -1233,6 +1387,8 @@ async def lifespan(app: FastAPI):
         for task in tasks:
             task.cancel()
         await asyncio.gather(*tasks, return_exceptions=True)
+        app.state.archive_pool.shutdown(wait=False, cancel_futures=True)
+        app.state.store.close()
         await app.state.db.close()
 
 
@@ -1283,10 +1439,12 @@ async def ingest_batch(request: Request):
     app = request.app
     settings: Settings = app.state.settings
     started = time.perf_counter()
+    cpu_started = time.thread_time()
     client_ip = request.client.host if request.client else "inconnu"
 
     try:
-        batch = json.loads(await request.body())
+        raw_body = await request.body()
+        batch = orjson.loads(raw_body) if orjson is not None else json.loads(raw_body)
     except (ValueError, UnicodeDecodeError):
         return await record_rejection(
             app, code=422, cause="structure", detail="corps JSON invalide",
@@ -1314,7 +1472,7 @@ async def ingest_batch(request: Request):
     event_count = len(logs)
 
     # 2. preuve de travail (difficulté exigée par le serveur)
-    required = await register_pow_window(app, event_count)
+    required = await required_pow_difficulty(app)
     if not hklib.pow_ok(batch["pow_challenge"], batch["payload_hash"], int(batch["pow_nonce"]), required):
         metrics.pow_validations.labels(result="rejected").inc()
         response = await record_rejection(
@@ -1325,6 +1483,7 @@ async def ingest_batch(request: Request):
         response.headers["Retry-After"] = "1"
         return response
     metrics.pow_validations.labels(result="accepted").inc()
+    await register_pow_window(app, event_count)
 
     # 3. hash du tableau canonique (sérialisé une seule fois, réutilisé ensuite)
     canonical_payload, canonical_event_bytes = canonical_events(logs)
@@ -1377,9 +1536,15 @@ async def ingest_batch(request: Request):
     #    (aucun aller-retour base supplémentaire sur le chemin chaud).
 
     received_at = utcnow()
+    metrics.ingestion_stage.labels(stage="checks").observe(time.perf_counter() - started)
+    metrics.ingestion_cpu.labels(stage="checks").observe(time.thread_time() - cpu_started)
     try:
         bundle = await build_bundle(app, batch, received_at, canonical_event_bytes)
+        db_started = time.perf_counter()
+        db_cpu_started = time.thread_time()
         seq, current = await append_batch(app, batch, bundle, received_at)
+        metrics.ingestion_stage.labels(stage="db").observe(time.perf_counter() - db_started)
+        metrics.ingestion_cpu.labels(stage="db").observe(time.thread_time() - db_cpu_started)
     except ReplayDetected:
         return await record_rejection(
             app, code=409, cause="replay", detail="lot déjà accepté",
@@ -1391,6 +1556,7 @@ async def ingest_batch(request: Request):
         )
 
     elapsed = time.perf_counter() - started
+    metrics.ingestion_cpu.labels(stage="total").observe(time.thread_time() - cpu_started)
     metrics.logs_accepted.inc(event_count)
     metrics.batches.labels(result="accepted").inc()
     metrics.ingestion_seconds.observe(elapsed)

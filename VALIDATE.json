@@ -1,0 +1,70 @@
+{
+  "validator": "HK2026-PUBLIC-VALIDATOR/1.0.0",
+  "generated_at": "2026-12-14T14:30:10.876141+00:00",
+  "mode": "submission",
+  "target": "HK2026_chronos",
+  "result": "PASS",
+  "summary": {
+    "passed": 11,
+    "failed": 0,
+    "total": 11
+  },
+  "checks": [
+    {
+      "name": "required_structure",
+      "status": "PASS",
+      "detail": "complet"
+    },
+    {
+      "name": "env_contract",
+      "status": "PASS",
+      "detail": "variables absentes: []"
+    },
+    {
+      "name": "no_obvious_secret_files",
+      "status": "PASS",
+      "detail": "[]"
+    },
+    {
+      "name": "docker_compose_config",
+      "status": "PASS",
+      "detail": "12 services"
+    },
+    {
+      "name": "compose_five_unique_roles",
+      "status": "PASS",
+      "detail": "{\"gateway\": [\"api\"], \"cold-n2\": [\"cold-n2\"], \"cold-n3\": [\"cold-n3\"], \"hot\": [\"hot\"], \"warm-n1\": [\"warm-n1\"]}"
+    },
+    {
+      "name": "compose_published_ports",
+      "status": "PASS",
+      "detail": "[('api', '19443', 8080), ('grafana', '19300', 3000)]"
+    },
+    {
+      "name": "live_health",
+      "status": "PASS",
+      "detail": "HTTP 200; status=healthy"
+    },
+    {
+      "name": "live_metrics",
+      "status": "PASS",
+      "detail": "HTTP 200; absentes=[]"
+    },
+    {
+      "name": "live_metrics_dashboard",
+      "status": "PASS",
+      "detail": "HTTP 200; absentes=[]"
+    },
+    {
+      "name": "live_storage_status",
+      "status": "PASS",
+      "detail": "HTTP 200; nodes=['n1', 'n2', 'n3']"
+    },
+    {
+      "name": "live_integrity_status",
+      "status": "PASS",
+      "detail": "HTTP 200"
+    }
+  ],
+  "notice": "Un PASS public ne garantit pas un PASS aux scénarios privés du jury."
+}
