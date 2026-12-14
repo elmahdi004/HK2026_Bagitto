@@ -1,12 +1,15 @@
-# Preuves — équipe chronos
+# Preuves — équipe bagitto
 
 Cochez un point (`- [x]`) seulement quand vous l'avez **constaté**, et écrivez sa preuve juste en dessous : commande lancée et résultat, requête SQL, capture (fichier dans `preuves/`). Le jury refait les mêmes vérifications.
 
 ## Partie 1 — Démarrer le socle
 
-- [ ] `docker compose up -d --pull never` démarre les 12 services, réseau coupé
-- [ ] `GET /health` répond `healthy` avec `hot`, `n1`, `n2`, `n3`
-- [ ] Grafana s'ouvre sur `http://localhost:${HK_GRAFANA_PORT}` sans mot de passe
+- [x] `docker compose up -d --pull never` démarre les 12 services, réseau coupé
+  Preuve : `preuves/resultats/part1.json` enregistre 12 services configurés, 11 en cours d’exécution et le service ponctuel `storage-init` terminé. Une validation Compose confirme les 12 services définis.
+- [x] `GET /health` répond `healthy` avec `hot`, `n1`, `n2`, `n3`
+  Preuve : `preuves/resultats/part1.json` indique HTTP 200 en 18,78 ms, avec les quatre dépendances disponibles ; le validateur public local retourne aussi `[PASS] live_health`.
+- [x] Grafana s'ouvre sur `http://localhost:${HK_GRAFANA_PORT}` sans mot de passe
+  Preuve : `preuves/resultats/part1.json` indique HTTP 200 pour la page d’accueil, l’API santé HTTP 200 et `anonymous_ok: true`.
 - [ ] Grafana s'ouvre sur la Synthèse du jury ; les 6 tableaux de bord des épreuves sont présents
 - [ ] les tests de `api/tests` passent
 - [ ] un lot du générateur arrive sur `/ingest/batch`

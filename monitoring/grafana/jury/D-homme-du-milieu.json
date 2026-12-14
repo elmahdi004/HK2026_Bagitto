@@ -5,127 +5,597 @@
   "editable": false,
   "refresh": "5s",
   "schemaVersion": 39,
-  "time": {"from": "now-15m", "to": "now"},
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
   "timezone": "utc",
-  "tags": ["hk2026", "jury"],
-  "links": [{"type": "dashboards", "tags": ["jury"], "asDropdown": true, "title": "Épreuves", "keepTime": true, "includeVars": false, "targetBlank": false, "icon": "external link", "tooltip": ""}],
+  "tags": [
+    "hk2026",
+    "jury"
+  ],
+  "links": [
+    {
+      "type": "dashboards",
+      "tags": [
+        "jury"
+      ],
+      "asDropdown": true,
+      "title": "Épreuves",
+      "keepTime": true,
+      "includeVars": false,
+      "targetBlank": false,
+      "icon": "external link",
+      "tooltip": ""
+    }
+  ],
   "panels": [
     {
-      "id": 1, "type": "text", "title": "Ce que vérifie l'épreuve D",
-      "gridPos": {"h": 3, "w": 24, "x": 0, "y": 0},
-      "options": {"mode": "markdown", "content": "**La question :** un intermédiaire modifie un lot, le signe avec une fausse clé, le renvoie une deuxième fois ou le date de travers. Chaque faux lot est-il **refusé avec la bonne raison**, et **sans laisser aucune trace** dans la base ou les archives ? Les vrais lots, eux, doivent continuer à passer."}
+      "id": 1,
+      "type": "text",
+      "title": "Ce que vérifie l'épreuve D",
+      "gridPos": {
+        "h": 3,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "**La question :** un intermédiaire modifie un lot, le signe avec une fausse clé, le renvoie une deuxième fois ou le date de travers. Chaque faux lot est-il **refusé avec la bonne raison**, et **sans laisser aucune trace** dans la base ou les archives ? Les vrais lots, eux, doivent continuer à passer."
+      }
     },
-
-    {"type": "row", "title": "Lecture simple — pour tous", "collapsed": false, "gridPos": {"h": 1, "w": 24, "x": 0, "y": 3}, "id": 2, "panels": []},
     {
-      "id": 3, "type": "stat", "title": "Lots modifiés refusés",
+      "type": "row",
+      "title": "Lecture simple — pour tous",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 3
+      },
+      "id": 2,
+      "panels": []
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Lots modifiés refusés",
       "description": "Contenu changé après signature : l'empreinte ne correspond plus (cause hash).",
-      "gridPos": {"h": 5, "w": 4, "x": 0, "y": 4},
-      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
-      "targets": [{"refId": "A", "expr": "sum(increase(hk_rejections_total{cause=\"hash\"}[$__range]))"}],
-      "options": {"colorMode": "value", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"]}},
-      "fieldConfig": {"defaults": {"decimals": 0, "noValue": "pas de mesure", "color": {"mode": "fixed", "fixedColor": "blue"}}, "overrides": []}
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 0,
+        "y": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "hk-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(increase(hk_rejections_total{cause=\"hash\"}[$__range]))"
+        }
+      ],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "noValue": "pas de mesure",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      }
     },
     {
-      "id": 4, "type": "stat", "title": "Fausses signatures ou clés refusées",
-      "gridPos": {"h": 5, "w": 4, "x": 4, "y": 4},
-      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
-      "targets": [{"refId": "A", "expr": "sum(increase(hk_rejections_total{cause=~\"key|signature\"}[$__range]))"}],
-      "options": {"colorMode": "value", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"]}},
-      "fieldConfig": {"defaults": {"decimals": 0, "noValue": "pas de mesure", "color": {"mode": "fixed", "fixedColor": "blue"}}, "overrides": []}
+      "id": 4,
+      "type": "stat",
+      "title": "Fausses signatures ou clés refusées",
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 4,
+        "y": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "hk-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(increase(hk_rejections_total{cause=~\"key|signature\"}[$__range]))"
+        }
+      ],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "noValue": "pas de mesure",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      }
     },
     {
-      "id": 5, "type": "stat", "title": "Rejeux refusés",
-      "gridPos": {"h": 5, "w": 4, "x": 8, "y": 4},
-      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
-      "targets": [{"refId": "A", "expr": "sum(increase(hk_rejections_total{cause=\"replay\"}[$__range]))"}],
-      "options": {"colorMode": "value", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"]}},
-      "fieldConfig": {"defaults": {"decimals": 0, "noValue": "pas de mesure", "color": {"mode": "fixed", "fixedColor": "blue"}}, "overrides": []}
+      "id": 5,
+      "type": "stat",
+      "title": "Rejeux refusés",
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 8,
+        "y": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "hk-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(increase(hk_rejections_total{cause=\"replay\"}[$__range]))"
+        }
+      ],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "noValue": "pas de mesure",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      }
     },
     {
-      "id": 6, "type": "stat", "title": "Horloges décalées refusées",
-      "gridPos": {"h": 5, "w": 4, "x": 12, "y": 4},
-      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
-      "targets": [{"refId": "A", "expr": "sum(increase(hk_rejections_total{cause=\"clock\"}[$__range]))"}],
-      "options": {"colorMode": "value", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"]}},
-      "fieldConfig": {"defaults": {"decimals": 0, "noValue": "pas de mesure", "color": {"mode": "fixed", "fixedColor": "blue"}}, "overrides": []}
+      "id": 6,
+      "type": "stat",
+      "title": "Horloges décalées refusées",
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 12,
+        "y": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "hk-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(increase(hk_rejections_total{cause=\"clock\"}[$__range]))"
+        }
+      ],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "noValue": "pas de mesure",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      }
     },
     {
-      "id": 7, "type": "stat", "title": "Maillons enregistrés sans signature valide (base)",
+      "id": 7,
+      "type": "stat",
+      "title": "Maillons enregistrés sans signature valide (base)",
       "description": "Lu directement dans la table custody. Un seul maillon non signé = un faux lot est entré.",
-      "gridPos": {"h": 5, "w": 4, "x": 16, "y": 4},
-      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
-      "targets": [{"refId": "A", "expr": "hk_db_custody_unsigned_links"}],
-      "options": {"colorMode": "background", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"]}},
-      "fieldConfig": {"defaults": {"decimals": 0, "noValue": "pas de mesure",
-        "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 1}]}}, "overrides": []}
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 16,
+        "y": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "hk-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "hk_db_custody_unsigned_links"
+        }
+      ],
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "noValue": "pas de mesure",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
     },
     {
-      "id": 8, "type": "stat", "title": "Refus déclarés = refus enregistrés ?",
+      "id": 8,
+      "type": "stat",
+      "title": "Refus déclarés = refus enregistrés ?",
       "description": "Compare le compteur de l'API (depuis son démarrage) et la table rejections. 0 = cohérent.",
-      "gridPos": {"h": 5, "w": 4, "x": 20, "y": 4},
-      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
-      "targets": [{"refId": "A", "expr": "abs(sum(hk_rejections_total) - hk_db_rows_rejections)"}],
-      "options": {"colorMode": "background", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"]}},
-      "fieldConfig": {"defaults": {"decimals": 0, "noValue": "pas de mesure",
-        "mappings": [{"type": "value", "options": {"0": {"text": "OUI", "color": "green", "index": 0}}}],
-        "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "orange", "value": 1}]}}, "overrides": []}
-    },
-
-    {"type": "row", "title": "Lecture experte", "collapsed": false, "gridPos": {"h": 1, "w": 24, "x": 0, "y": 9}, "id": 10, "panels": []},
-    {
-      "id": 11, "type": "timeseries", "title": "Lots refusés par cause (par tranche de 10 s)",
-      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 10},
-      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
-      "targets": [{"refId": "A", "expr": "sum by (cause) (increase(hk_rejections_total[10s])) > 0", "legendFormat": "{{cause}}"}],
-      "fieldConfig": {"defaults": {"unit": "short", "custom": {"drawStyle": "bars", "fillOpacity": 70, "stacking": {"mode": "normal"}}}, "overrides": []}
-    },
-    {
-      "id": 12, "type": "timeseries", "title": "Codes HTTP renvoyés sur /ingest/batch (par tranche de 10 s)",
-      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 10},
-      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
-      "targets": [{"refId": "A", "expr": "sum by (code) (increase(hk_http_requests_total{route=\"/ingest/batch\"}[10s])) > 0", "legendFormat": "{{code}}"}],
-      "fieldConfig": {"defaults": {"unit": "short", "custom": {"drawStyle": "bars", "fillOpacity": 70, "stacking": {"mode": "normal"}}}, "overrides": []}
-    },
-    {
-      "id": 13, "type": "bargauge", "title": "Refus par cause : déclaré par l'API / constaté en base",
-      "gridPos": {"h": 8, "w": 8, "x": 0, "y": 18},
-      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 20,
+        "y": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "hk-prometheus"
+      },
       "targets": [
-        {"refId": "A", "expr": "sum by (cause) (hk_rejections_total)", "legendFormat": "API · {{cause}}", "instant": true},
-        {"refId": "B", "expr": "sum by (cause) (hk_db_rejections_total)", "legendFormat": "base · {{cause}}", "instant": true}
+        {
+          "refId": "A",
+          "expr": "abs(sum(hk_rejections_total) - sum(hk_db_rows_rejections))"
+        }
       ],
-      "options": {"orientation": "horizontal", "displayMode": "basic", "showUnfilled": true, "reduceOptions": {"calcs": ["lastNotNull"]}},
-      "fieldConfig": {"defaults": {"decimals": 0, "min": 0, "color": {"mode": "palette-classic"}}, "overrides": []}
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "noValue": "pas de mesure",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "OUI",
+                  "color": "green",
+                  "index": 0
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
     },
     {
-      "id": 14, "type": "timeseries", "title": "Chaîne de garde : longueur et lots acceptés",
+      "type": "row",
+      "title": "Lecture experte",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 9
+      },
+      "id": 10,
+      "panels": []
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Lots refusés par cause (par tranche de 10 s)",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 10
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "hk-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (cause) (increase(hk_rejections_total[10s])) > 0",
+          "legendFormat": "{{cause}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 70,
+            "stacking": {
+              "mode": "normal"
+            }
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "Codes HTTP renvoyés sur /ingest/batch (par tranche de 10 s)",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 10
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "hk-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (code) (increase(hk_http_requests_total{route=\"/ingest/batch\"}[10s])) > 0",
+          "legendFormat": "{{code}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 70,
+            "stacking": {
+              "mode": "normal"
+            }
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 13,
+      "type": "bargauge",
+      "title": "Refus par cause : déclaré par l'API / constaté en base",
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 18
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "hk-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (cause) (hk_rejections_total)",
+          "legendFormat": "API · {{cause}}",
+          "instant": true
+        },
+        {
+          "refId": "B",
+          "expr": "sum by (cause) (hk_db_rejections_total)",
+          "legendFormat": "base · {{cause}}",
+          "instant": true
+        }
+      ],
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "showUnfilled": true,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 14,
+      "type": "timeseries",
+      "title": "Chaîne de garde : longueur et lots acceptés",
       "description": "Pendant une rafale de faux lots, la chaîne ne doit grandir que des vrais lots.",
-      "gridPos": {"h": 8, "w": 8, "x": 8, "y": 18},
-      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 18
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "hk-prometheus"
+      },
       "targets": [
-        {"refId": "A", "expr": "hk_db_rows_custody", "legendFormat": "maillons (base)"},
-        {"refId": "B", "expr": "sum(hk_batches_total{result=\"accepted\"})", "legendFormat": "lots acceptés (API)"}
+        {
+          "refId": "A",
+          "expr": "hk_db_rows_custody",
+          "legendFormat": "maillons (base)"
+        },
+        {
+          "refId": "B",
+          "expr": "sum(hk_batches_total{result=\"accepted\"})",
+          "legendFormat": "lots acceptés (API)"
+        }
       ],
-      "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []}
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      }
     },
     {
-      "id": 15, "type": "stat", "title": "Chaîne de garde intacte",
-      "gridPos": {"h": 8, "w": 8, "x": 16, "y": 18},
-      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
-      "targets": [{"refId": "A", "expr": "hk_chain_valid{chain=\"custody\"}"}],
-      "options": {"colorMode": "background", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"]}},
-      "fieldConfig": {"defaults": {"noValue": "pas de mesure",
-        "mappings": [{"type": "value", "options": {"0": {"text": "NON", "color": "red", "index": 0}, "1": {"text": "OUI", "color": "green", "index": 1}}}],
-        "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "green", "value": 1}]}}, "overrides": []}
+      "id": 15,
+      "type": "stat",
+      "title": "Chaîne de garde intacte",
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 18
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "hk-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "hk_chain_valid{chain=\"custody\"}"
+        }
+      ],
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "pas de mesure",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "NON",
+                  "color": "red",
+                  "index": 0
+                },
+                "1": {
+                  "text": "OUI",
+                  "color": "green",
+                  "index": 1
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
     },
     {
-      "id": 16, "type": "table", "title": "Derniers refus (base) — jamais le contenu du lot",
-      "gridPos": {"h": 8, "w": 24, "x": 0, "y": 26},
-      "datasource": {"type": "grafana-postgresql-datasource", "uid": "hk-hot"},
-      "targets": [{"refId": "A", "format": "table", "rawQuery": true, "editorMode": "code",
-        "rawSql": "SELECT at AS quand, cause, http_code AS code_http, sender_pseudo AS expediteur, left(batch_id, 13) AS lot FROM rejections WHERE cause <> 'pow' ORDER BY id DESC LIMIT 30"}],
-      "fieldConfig": {"defaults": {}, "overrides": []}
+      "id": 16,
+      "type": "table",
+      "title": "Derniers refus (base) — jamais le contenu du lot",
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 26
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "hk-hot"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT at AS quand, cause, http_code AS code_http, sender_pseudo AS expediteur, left(batch_id, 13) AS lot FROM rejections WHERE cause <> 'pow' ORDER BY id DESC LIMIT 30"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      }
     }
   ]
 }

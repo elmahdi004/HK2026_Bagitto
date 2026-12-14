@@ -1,0 +1,256 @@
+{
+  "part": 1,
+  "generated_at": "2026-12-14T17:52:22Z",
+  "services": {
+    "configured": 12,
+    "configured_names": [
+      "api",
+      "blackbox",
+      "cadvisor",
+      "cold-n2",
+      "cold-n3",
+      "grafana",
+      "hot",
+      "node-exporter",
+      "postgres-exporter",
+      "prometheus",
+      "storage-init",
+      "warm-n1"
+    ],
+    "observed": 12,
+    "running": 11,
+    "exited": 1,
+    "exited_services": [
+      "storage-init"
+    ],
+    "roles": {
+      "cold-n2": [
+        "cold-n2"
+      ],
+      "cold-n3": [
+        "cold-n3"
+      ],
+      "gateway": [
+        "api"
+      ],
+      "grafana": [
+        "grafana"
+      ],
+      "hot": [
+        "hot"
+      ],
+      "warm-n1": [
+        "warm-n1"
+      ]
+    },
+    "details": [
+      {
+        "service": "api",
+        "state": "running",
+        "health": "healthy",
+        "role": "gateway",
+        "image": "hk2026-chronos/api:local"
+      },
+      {
+        "service": "blackbox",
+        "state": "running",
+        "health": "",
+        "role": null,
+        "image": "hk2026/blackbox-exporter:v0.25.0"
+      },
+      {
+        "service": "cadvisor",
+        "state": "running",
+        "health": "healthy",
+        "role": null,
+        "image": "hk2026/cadvisor:v0.49.1"
+      },
+      {
+        "service": "cold-n2",
+        "state": "running",
+        "health": "",
+        "role": "cold-n2",
+        "image": "hk2026/minio:2025-04-22"
+      },
+      {
+        "service": "cold-n3",
+        "state": "running",
+        "health": "",
+        "role": "cold-n3",
+        "image": "hk2026/minio:2025-04-22"
+      },
+      {
+        "service": "grafana",
+        "state": "running",
+        "health": "",
+        "role": "grafana",
+        "image": "hk2026/grafana:12.1.0"
+      },
+      {
+        "service": "hot",
+        "state": "running",
+        "health": "healthy",
+        "role": "hot",
+        "image": "hk2026/timescaledb:2.18.2-pg16"
+      },
+      {
+        "service": "node-exporter",
+        "state": "running",
+        "health": "",
+        "role": null,
+        "image": "hk2026/node-exporter:v1.8.2"
+      },
+      {
+        "service": "postgres-exporter",
+        "state": "running",
+        "health": "",
+        "role": null,
+        "image": "hk2026/postgres-exporter:v0.15.0"
+      },
+      {
+        "service": "prometheus",
+        "state": "running",
+        "health": "",
+        "role": null,
+        "image": "hk2026/prometheus:v3.5.0"
+      },
+      {
+        "service": "storage-init",
+        "state": "exited",
+        "health": "",
+        "role": null,
+        "image": "hk2026-chronos/api:local"
+      },
+      {
+        "service": "warm-n1",
+        "state": "running",
+        "health": "",
+        "role": "warm-n1",
+        "image": "hk2026/minio:2025-04-22"
+      }
+    ]
+  },
+  "health": {
+    "http": 200,
+    "ms": 18.78,
+    "body": {
+      "status": "healthy",
+      "timestamp": "2026-12-14T17:52:24.198Z",
+      "dependencies": {
+        "hot": {
+          "status": "healthy",
+          "latency_ms": 1.53
+        },
+        "n1": {
+          "status": "healthy",
+          "latency_ms": 9.69
+        },
+        "n2": {
+          "status": "healthy",
+          "latency_ms": 9.64
+        },
+        "n3": {
+          "status": "healthy",
+          "latency_ms": 9.64
+        }
+      }
+    }
+  },
+  "grafana": {
+    "home_http": 200,
+    "health_http": 200,
+    "health_body": {
+      "database": "ok",
+      "version": "12.1.0",
+      "commit": "ccd7b6ce7ea6184b8c7eb1de044174147dd9a648"
+    },
+    "dashboards": [
+      {
+        "uid": "hk2026-jury-synthese",
+        "title": "HK 2026 — Synthèse du jury",
+        "folder": "HK 2026 — Épreuves du jury"
+      },
+      {
+        "uid": "hk2026-war-room",
+        "title": "HK 2026 — War Room",
+        "folder": "HK 2026"
+      },
+      {
+        "uid": "hk2026-jury-a",
+        "title": "Épreuve A — Charge normale",
+        "folder": "HK 2026 — Épreuves du jury"
+      },
+      {
+        "uid": "hk2026-jury-b",
+        "title": "Épreuve B — Mur DDoS",
+        "folder": "HK 2026 — Épreuves du jury"
+      },
+      {
+        "uid": "hk2026-jury-c",
+        "title": "Épreuve C — Pirate silencieux",
+        "folder": "HK 2026 — Épreuves du jury"
+      },
+      {
+        "uid": "hk2026-jury-d",
+        "title": "Épreuve D — Homme du milieu et rejeu",
+        "folder": "HK 2026 — Épreuves du jury"
+      },
+      {
+        "uid": "hk2026-jury-f",
+        "title": "Épreuve F — Perte d'une archive",
+        "folder": "HK 2026 — Épreuves du jury"
+      },
+      {
+        "uid": "hk2026-jury-g",
+        "title": "Épreuve G — Piège éthique",
+        "folder": "HK 2026 — Épreuves du jury"
+      }
+    ],
+    "home_dashboard_env": "/var/lib/grafana/jury/00-synthese.json",
+    "anonymous_ok": true
+  },
+  "pytest": {
+    "returncode": 0,
+    "tail": "........                                                                 [100%]\n8 passed in 0.16s"
+  },
+  "generator_batch": {
+    "file": "preuves/corpus/part1-official-batch.json",
+    "batch_id": "aa1be541-b804-4e93-93fa-aaf3162f8433",
+    "events": 25,
+    "status": 202,
+    "client_ms": 56.36,
+    "response": {
+      "status": "accepted",
+      "batch_id": "aa1be541-b804-4e93-93fa-aaf3162f8433",
+      "event_count": 25,
+      "custody_seq": 3,
+      "current_hash": "3669694d61ef8ea73526e03f4d6e8e7cd2ffb7bb928f8e1b8b825ee37549fdae",
+      "required_pow_difficulty": 6
+    },
+    "state": {
+      "seconds": 20.513,
+      "ok": false
+    }
+  },
+  "reset": {
+    "down_documented": true,
+    "up_documented": true,
+    "commands": [
+      "docker compose down -v --remove-orphans",
+      "docker compose up -d --pull never"
+    ]
+  },
+  "checks": {
+    "twelve_services": true,
+    "eleven_running_one_exit": true,
+    "five_required_roles": true,
+    "health_healthy": true,
+    "health_has_four_dependencies": true,
+    "grafana_anonymous": true,
+    "synthesis_present": true,
+    "six_evidence_dashboards": true,
+    "pytest": true,
+    "generator_accepted": true,
+    "reset_documented": true
+  }
+}

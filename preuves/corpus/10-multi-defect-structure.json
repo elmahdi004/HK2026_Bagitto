@@ -1,0 +1,12 @@
+{
+  "batch_id": "b0fb88c7-7347-41e2-83a4-d475fe6fb7c5",
+  "created_at": "2026-12-14T18:07:25Z",
+  "source_module": "hk2026-evidence",
+  "public_key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEa/hdX+hFmLEMphmewJzNfTXc1xlf3R3Hc3oMZwBu8lG5UvJe7B3u0fyhkYOJkEZjV9MUrft+l2C42a/I85qVrQ==",
+  "payload_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+  "signature": "MEQCIGm8dmzX8Cp4pV64hBAK+NiQ9JZFGwNrF81tKctSPSUFAiBoKsKFR+5qieC/pkeLEQqmJpMruA8GVdHnX44+hMHFww==",
+  "pow_challenge": "multi-defect",
+  "pow_nonce": 0,
+  "pow_difficulty": 6,
+  "logs": []
+}

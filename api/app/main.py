@@ -1,4 +1,4 @@
-"""API HK 2026 — « Chronique de confiance », équipe chronos.
+"""API HK 2026 - « Chronique de confiance », équipe bagitto.
 
 Un seul service FastAPI porte tout le cycle de vie :
 
@@ -1495,7 +1495,7 @@ async def lifespan(app: FastAPI):
         await app.state.db.close()
 
 
-app = FastAPI(title="HK 2026 - Chronique de confiance (chronos)", lifespan=lifespan)
+app = FastAPI(title="HK 2026 - Chronique de confiance (bagitto)", lifespan=lifespan)
 
 
 @app.middleware("http")

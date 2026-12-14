@@ -1,0 +1,831 @@
+{
+  "part": 2,
+  "generated_at": "2026-12-14T18:05:40Z",
+  "corpus": {
+    "generated_at": "2026-12-14T18:05:40Z",
+    "cases": [
+      {
+        "file": "01-normal-batch.json",
+        "batch_id": "bab8cd53-f92b-40df-ada8-f066f892c13b",
+        "events": 10,
+        "expected_http": 202,
+        "expected": "accepted",
+        "note": ""
+      },
+      {
+        "file": "02-mixed-security-batch.json",
+        "batch_id": "b8c56d4a-3ebc-4b2c-8f28-f2d1775cf7ff",
+        "events": 25,
+        "expected_http": 202,
+        "expected": "accepted_and_classified",
+        "note": ""
+      },
+      {
+        "file": "03-secret-leak-batch.json",
+        "batch_id": "7a116b53-2527-4eb8-bbf3-b154bcd376b6",
+        "events": 8,
+        "expected_http": 202,
+        "expected": "accepted_after_redaction",
+        "note": ""
+      },
+      {
+        "file": "04-invalid-signature-batch.json",
+        "batch_id": "0ac2a654-539c-495c-ac13-e1b27c48bea1",
+        "events": 10,
+        "expected_http": 403,
+        "expected": "rejected_before_storage",
+        "note": ""
+      },
+      {
+        "file": "05-replay-first.json",
+        "batch_id": "4bb52534-dc97-4e69-8c26-bc99689b9a3e",
+        "events": 6,
+        "expected_http": 202,
+        "expected": "accepted_once",
+        "note": ""
+      },
+      {
+        "file": "06-replay-copy.json",
+        "batch_id": "4bb52534-dc97-4e69-8c26-bc99689b9a3e",
+        "events": 6,
+        "expected_http": 409,
+        "expected": "rejected_as_replay",
+        "note": "copie exacte du lot precedent"
+      },
+      {
+        "file": "07-insufficient-pow-batch.json",
+        "batch_id": "48c7b54f-dc13-41fe-a1d8-799279146417",
+        "events": 6,
+        "expected_http": 429,
+        "expected": "rejected_before_storage",
+        "note": ""
+      },
+      {
+        "file": "08-clock-skew-future.json",
+        "batch_id": "4c619f62-5508-464d-90f3-729468892864",
+        "events": 5,
+        "expected_http": 422,
+        "expected": "rejected_before_storage",
+        "note": ""
+      },
+      {
+        "file": "09-clock-skew-past.json",
+        "batch_id": "2aa574e1-4211-4aaf-9c69-bb2d3a92cb74",
+        "events": 5,
+        "expected_http": 422,
+        "expected": "rejected_before_storage",
+        "note": ""
+      },
+      {
+        "file": "10-multi-defect-structure.json",
+        "batch_id": "b0fb88c7-7347-41e2-83a4-d475fe6fb7c5",
+        "events": 0,
+        "expected_http": 422,
+        "expected": "structure_first",
+        "note": ""
+      },
+      {
+        "file": "11-multi-defect-pow-hash-key.json",
+        "batch_id": "3d23303c-4b67-452d-8c3e-25151bf9c9c2",
+        "events": 6,
+        "expected_http": 429,
+        "expected": "pow_first",
+        "note": ""
+      },
+      {
+        "file": "12-multi-defect-hash-key-signature.json",
+        "batch_id": "a148226b-a8b1-4d63-9fdf-2b97d09e4ade",
+        "events": 6,
+        "expected_http": 422,
+        "expected": "hash_first",
+        "note": ""
+      },
+      {
+        "file": "13-other-key-batch.json",
+        "batch_id": "a4d2530a-c80c-4d81-988a-d7bb2d5d0a5a",
+        "events": 6,
+        "expected_http": 403,
+        "expected": "key_first",
+        "note": ""
+      }
+    ]
+  },
+  "accepted": [
+    {
+      "file": "01-normal-batch.json",
+      "batch_id": "bab8cd53-f92b-40df-ada8-f066f892c13b",
+      "events": 10,
+      "status": 202,
+      "client_ms": 65.62,
+      "state": {
+        "seconds": 20.374,
+        "ok": false
+      }
+    },
+    {
+      "file": "02-mixed-security-batch.json",
+      "batch_id": "b8c56d4a-3ebc-4b2c-8f28-f2d1775cf7ff",
+      "events": 25,
+      "status": 202,
+      "client_ms": 48.58,
+      "state": {
+        "seconds": 20.488,
+        "ok": false
+      }
+    },
+    {
+      "file": "03-secret-leak-batch.json",
+      "batch_id": "7a116b53-2527-4eb8-bbf3-b154bcd376b6",
+      "events": 8,
+      "status": 202,
+      "client_ms": 50.04,
+      "state": {
+        "seconds": 20.38,
+        "ok": false
+      }
+    },
+    {
+      "file": "05-replay-first.json",
+      "batch_id": "4bb52534-dc97-4e69-8c26-bc99689b9a3e",
+      "events": 6,
+      "status": 202,
+      "client_ms": 43.44,
+      "state": {
+        "seconds": 20.452,
+        "ok": false
+      }
+    }
+  ],
+  "refusals": [
+    {
+      "file": "04-invalid-signature-batch.json",
+      "batch_id": "0ac2a654-539c-495c-ac13-e1b27c48bea1",
+      "events": 10,
+      "expected_http": 403,
+      "expected_cause": "signature",
+      "status": 403,
+      "body": {
+        "error": "signature",
+        "detail": "signature ECDSA invalide",
+        "batch_id": "0ac2a654-539c-495c-ac13-e1b27c48bea1"
+      },
+      "client_ms": 13.1,
+      "before": {
+        "custody": 22,
+        "events": 331,
+        "rejections": 387,
+        "audit": 0,
+        "manifests": 22,
+        "storage_objects": 110,
+        "incidents": 0,
+        "subject_keys": 70
+      },
+      "after": {
+        "custody": 22,
+        "events": 331,
+        "rejections": 388,
+        "audit": 0,
+        "manifests": 22,
+        "storage_objects": 110,
+        "incidents": 0,
+        "subject_keys": 70
+      },
+      "rejections": [
+        {
+          "cause": "signature",
+          "http_code": 403
+        }
+      ],
+      "storage_rows": 0,
+      "minio": {
+        "ok": true,
+        "nodes": {
+          "n1": {
+            "batches/0ac2a654-539c-495c-ac13-e1b27c48bea1.json": false,
+            "manifests/0ac2a654-539c-495c-ac13-e1b27c48bea1.json": false
+          },
+          "n2": {
+            "batches/0ac2a654-539c-495c-ac13-e1b27c48bea1.json": false,
+            "manifests/0ac2a654-539c-495c-ac13-e1b27c48bea1.json": false
+          },
+          "n3": {
+            "batches/0ac2a654-539c-495c-ac13-e1b27c48bea1.json": false,
+            "manifests/0ac2a654-539c-495c-ac13-e1b27c48bea1.json": false
+          }
+        }
+      },
+      "unchanged": true,
+      "one_rejection": true,
+      "ok": true
+    },
+    {
+      "file": "06-replay-copy.json",
+      "batch_id": "4bb52534-dc97-4e69-8c26-bc99689b9a3e",
+      "events": 6,
+      "expected_http": 409,
+      "expected_cause": "replay",
+      "status": 409,
+      "body": {
+        "error": "replay",
+        "detail": "lot déjà accepté",
+        "batch_id": "4bb52534-dc97-4e69-8c26-bc99689b9a3e"
+      },
+      "client_ms": 62.0,
+      "before": {
+        "custody": 22,
+        "events": 331,
+        "rejections": 388,
+        "audit": 0,
+        "manifests": 22,
+        "storage_objects": 110,
+        "incidents": 0,
+        "subject_keys": 70
+      },
+      "after": {
+        "custody": 22,
+        "events": 331,
+        "rejections": 389,
+        "audit": 0,
+        "manifests": 22,
+        "storage_objects": 110,
+        "incidents": 0,
+        "subject_keys": 70
+      },
+      "rejections": [
+        {
+          "cause": "replay",
+          "http_code": 409
+        }
+      ],
+      "storage_rows": 5,
+      "minio": {
+        "ok": true,
+        "nodes": {
+          "n1": {
+            "batches/4bb52534-dc97-4e69-8c26-bc99689b9a3e.json": true,
+            "manifests/4bb52534-dc97-4e69-8c26-bc99689b9a3e.json": false
+          },
+          "n2": {
+            "batches/4bb52534-dc97-4e69-8c26-bc99689b9a3e.json": true,
+            "manifests/4bb52534-dc97-4e69-8c26-bc99689b9a3e.json": true
+          },
+          "n3": {
+            "batches/4bb52534-dc97-4e69-8c26-bc99689b9a3e.json": true,
+            "manifests/4bb52534-dc97-4e69-8c26-bc99689b9a3e.json": true
+          }
+        }
+      },
+      "unchanged": true,
+      "one_rejection": true,
+      "ok": true
+    },
+    {
+      "file": "07-insufficient-pow-batch.json",
+      "batch_id": "48c7b54f-dc13-41fe-a1d8-799279146417",
+      "events": 6,
+      "expected_http": 429,
+      "expected_cause": "pow",
+      "status": 429,
+      "body": {
+        "error": "pow",
+        "detail": "preuve de travail insuffisante : 6 bits exigés",
+        "batch_id": "48c7b54f-dc13-41fe-a1d8-799279146417"
+      },
+      "client_ms": 15.76,
+      "before": {
+        "custody": 22,
+        "events": 331,
+        "rejections": 389,
+        "audit": 0,
+        "manifests": 22,
+        "storage_objects": 110,
+        "incidents": 0,
+        "subject_keys": 70
+      },
+      "after": {
+        "custody": 22,
+        "events": 331,
+        "rejections": 390,
+        "audit": 0,
+        "manifests": 22,
+        "storage_objects": 110,
+        "incidents": 0,
+        "subject_keys": 70
+      },
+      "rejections": [
+        {
+          "cause": "pow",
+          "http_code": 429
+        }
+      ],
+      "storage_rows": 0,
+      "minio": {
+        "ok": true,
+        "nodes": {
+          "n1": {
+            "batches/48c7b54f-dc13-41fe-a1d8-799279146417.json": false,
+            "manifests/48c7b54f-dc13-41fe-a1d8-799279146417.json": false
+          },
+          "n2": {
+            "batches/48c7b54f-dc13-41fe-a1d8-799279146417.json": false,
+            "manifests/48c7b54f-dc13-41fe-a1d8-799279146417.json": false
+          },
+          "n3": {
+            "batches/48c7b54f-dc13-41fe-a1d8-799279146417.json": false,
+            "manifests/48c7b54f-dc13-41fe-a1d8-799279146417.json": false
+          }
+        }
+      },
+      "unchanged": true,
+      "one_rejection": true,
+      "ok": true
+    },
+    {
+      "file": "08-clock-skew-future.json",
+      "batch_id": "4c619f62-5508-464d-90f3-729468892864",
+      "events": 5,
+      "expected_http": 422,
+      "expected_cause": "clock",
+      "status": 422,
+      "body": {
+        "error": "clock",
+        "detail": "created_at hors de la fenêtre de 120 s",
+        "batch_id": "4c619f62-5508-464d-90f3-729468892864"
+      },
+      "client_ms": 11.06,
+      "before": {
+        "custody": 22,
+        "events": 331,
+        "rejections": 390,
+        "audit": 0,
+        "manifests": 22,
+        "storage_objects": 110,
+        "incidents": 0,
+        "subject_keys": 70
+      },
+      "after": {
+        "custody": 22,
+        "events": 331,
+        "rejections": 391,
+        "audit": 0,
+        "manifests": 22,
+        "storage_objects": 110,
+        "incidents": 0,
+        "subject_keys": 70
+      },
+      "rejections": [
+        {
+          "cause": "clock",
+          "http_code": 422
+        }
+      ],
+      "storage_rows": 0,
+      "minio": {
+        "ok": true,
+        "nodes": {
+          "n1": {
+            "batches/4c619f62-5508-464d-90f3-729468892864.json": false,
+            "manifests/4c619f62-5508-464d-90f3-729468892864.json": false
+          },
+          "n2": {
+            "batches/4c619f62-5508-464d-90f3-729468892864.json": false,
+            "manifests/4c619f62-5508-464d-90f3-729468892864.json": false
+          },
+          "n3": {
+            "batches/4c619f62-5508-464d-90f3-729468892864.json": false,
+            "manifests/4c619f62-5508-464d-90f3-729468892864.json": false
+          }
+        }
+      },
+      "unchanged": true,
+      "one_rejection": true,
+      "ok": true
+    },
+    {
+      "file": "09-clock-skew-past.json",
+      "batch_id": "2aa574e1-4211-4aaf-9c69-bb2d3a92cb74",
+      "events": 5,
+      "expected_http": 422,
+      "expected_cause": "clock",
+      "status": 422,
+      "body": {
+        "error": "clock",
+        "detail": "created_at hors de la fenêtre de 120 s",
+        "batch_id": "2aa574e1-4211-4aaf-9c69-bb2d3a92cb74"
+      },
+      "client_ms": 18.5,
+      "before": {
+        "custody": 22,
+        "events": 331,
+        "rejections": 391,
+        "audit": 0,
+        "manifests": 22,
+        "storage_objects": 110,
+        "incidents": 0,
+        "subject_keys": 70
+      },
+      "after": {
+        "custody": 22,
+        "events": 331,
+        "rejections": 392,
+        "audit": 0,
+        "manifests": 22,
+        "storage_objects": 110,
+        "incidents": 0,
+        "subject_keys": 70
+      },
+      "rejections": [
+        {
+          "cause": "clock",
+          "http_code": 422
+        }
+      ],
+      "storage_rows": 0,
+      "minio": {
+        "ok": true,
+        "nodes": {
+          "n1": {
+            "batches/2aa574e1-4211-4aaf-9c69-bb2d3a92cb74.json": false,
+            "manifests/2aa574e1-4211-4aaf-9c69-bb2d3a92cb74.json": false
+          },
+          "n2": {
+            "batches/2aa574e1-4211-4aaf-9c69-bb2d3a92cb74.json": false,
+            "manifests/2aa574e1-4211-4aaf-9c69-bb2d3a92cb74.json": false
+          },
+          "n3": {
+            "batches/2aa574e1-4211-4aaf-9c69-bb2d3a92cb74.json": false,
+            "manifests/2aa574e1-4211-4aaf-9c69-bb2d3a92cb74.json": false
+          }
+        }
+      },
+      "unchanged": true,
+      "one_rejection": true,
+      "ok": true
+    },
+    {
+      "file": "10-multi-defect-structure.json",
+      "batch_id": "b0fb88c7-7347-41e2-83a4-d475fe6fb7c5",
+      "events": 0,
+      "expected_http": 422,
+      "expected_cause": "structure",
+      "status": 422,
+      "body": {
+        "error": "structure",
+        "detail": "logs: tableau de 1 à 500 événements attendu",
+        "batch_id": "b0fb88c7-7347-41e2-83a4-d475fe6fb7c5"
+      },
+      "client_ms": 26.82,
+      "before": {
+        "custody": 22,
+        "events": 331,
+        "rejections": 392,
+        "audit": 0,
+        "manifests": 22,
+        "storage_objects": 110,
+        "incidents": 0,
+        "subject_keys": 70
+      },
+      "after": {
+        "custody": 22,
+        "events": 331,
+        "rejections": 393,
+        "audit": 0,
+        "manifests": 22,
+        "storage_objects": 110,
+        "incidents": 0,
+        "subject_keys": 70
+      },
+      "rejections": [
+        {
+          "cause": "structure",
+          "http_code": 422
+        }
+      ],
+      "storage_rows": 0,
+      "minio": {
+        "ok": true,
+        "nodes": {
+          "n1": {
+            "batches/b0fb88c7-7347-41e2-83a4-d475fe6fb7c5.json": false,
+            "manifests/b0fb88c7-7347-41e2-83a4-d475fe6fb7c5.json": false
+          },
+          "n2": {
+            "batches/b0fb88c7-7347-41e2-83a4-d475fe6fb7c5.json": false,
+            "manifests/b0fb88c7-7347-41e2-83a4-d475fe6fb7c5.json": false
+          },
+          "n3": {
+            "batches/b0fb88c7-7347-41e2-83a4-d475fe6fb7c5.json": false,
+            "manifests/b0fb88c7-7347-41e2-83a4-d475fe6fb7c5.json": false
+          }
+        }
+      },
+      "unchanged": true,
+      "one_rejection": true,
+      "ok": true
+    },
+    {
+      "file": "11-multi-defect-pow-hash-key.json",
+      "batch_id": "3d23303c-4b67-452d-8c3e-25151bf9c9c2",
+      "events": 6,
+      "expected_http": 429,
+      "expected_cause": "pow",
+      "status": 429,
+      "body": {
+        "error": "pow",
+        "detail": "preuve de travail insuffisante : 6 bits exigés",
+        "batch_id": "3d23303c-4b67-452d-8c3e-25151bf9c9c2"
+      },
+      "client_ms": 25.5,
+      "before": {
+        "custody": 22,
+        "events": 331,
+        "rejections": 393,
+        "audit": 0,
+        "manifests": 22,
+        "storage_objects": 110,
+        "incidents": 0,
+        "subject_keys": 70
+      },
+      "after": {
+        "custody": 22,
+        "events": 331,
+        "rejections": 394,
+        "audit": 0,
+        "manifests": 22,
+        "storage_objects": 110,
+        "incidents": 0,
+        "subject_keys": 70
+      },
+      "rejections": [
+        {
+          "cause": "pow",
+          "http_code": 429
+        }
+      ],
+      "storage_rows": 0,
+      "minio": {
+        "ok": true,
+        "nodes": {
+          "n1": {
+            "batches/3d23303c-4b67-452d-8c3e-25151bf9c9c2.json": false,
+            "manifests/3d23303c-4b67-452d-8c3e-25151bf9c9c2.json": false
+          },
+          "n2": {
+            "batches/3d23303c-4b67-452d-8c3e-25151bf9c9c2.json": false,
+            "manifests/3d23303c-4b67-452d-8c3e-25151bf9c9c2.json": false
+          },
+          "n3": {
+            "batches/3d23303c-4b67-452d-8c3e-25151bf9c9c2.json": false,
+            "manifests/3d23303c-4b67-452d-8c3e-25151bf9c9c2.json": false
+          }
+        }
+      },
+      "unchanged": true,
+      "one_rejection": true,
+      "ok": true
+    },
+    {
+      "file": "12-multi-defect-hash-key-signature.json",
+      "batch_id": "a148226b-a8b1-4d63-9fdf-2b97d09e4ade",
+      "events": 6,
+      "expected_http": 422,
+      "expected_cause": "hash",
+      "status": 422,
+      "body": {
+        "error": "hash",
+        "detail": "payload_hash ne correspond pas aux logs",
+        "batch_id": "a148226b-a8b1-4d63-9fdf-2b97d09e4ade"
+      },
+      "client_ms": 19.45,
+      "before": {
+        "custody": 22,
+        "events": 331,
+        "rejections": 394,
+        "audit": 0,
+        "manifests": 22,
+        "storage_objects": 110,
+        "incidents": 0,
+        "subject_keys": 70
+      },
+      "after": {
+        "custody": 22,
+        "events": 331,
+        "rejections": 395,
+        "audit": 0,
+        "manifests": 22,
+        "storage_objects": 110,
+        "incidents": 0,
+        "subject_keys": 70
+      },
+      "rejections": [
+        {
+          "cause": "hash",
+          "http_code": 422
+        }
+      ],
+      "storage_rows": 0,
+      "minio": {
+        "ok": true,
+        "nodes": {
+          "n1": {
+            "batches/a148226b-a8b1-4d63-9fdf-2b97d09e4ade.json": false,
+            "manifests/a148226b-a8b1-4d63-9fdf-2b97d09e4ade.json": false
+          },
+          "n2": {
+            "batches/a148226b-a8b1-4d63-9fdf-2b97d09e4ade.json": false,
+            "manifests/a148226b-a8b1-4d63-9fdf-2b97d09e4ade.json": false
+          },
+          "n3": {
+            "batches/a148226b-a8b1-4d63-9fdf-2b97d09e4ade.json": false,
+            "manifests/a148226b-a8b1-4d63-9fdf-2b97d09e4ade.json": false
+          }
+        }
+      },
+      "unchanged": true,
+      "one_rejection": true,
+      "ok": true
+    },
+    {
+      "file": "13-other-key-batch.json",
+      "batch_id": "a4d2530a-c80c-4d81-988a-d7bb2d5d0a5a",
+      "events": 6,
+      "expected_http": 403,
+      "expected_cause": "key",
+      "status": 403,
+      "body": {
+        "error": "key",
+        "detail": "clé publique non autorisée",
+        "batch_id": "a4d2530a-c80c-4d81-988a-d7bb2d5d0a5a"
+      },
+      "client_ms": 20.09,
+      "before": {
+        "custody": 22,
+        "events": 331,
+        "rejections": 395,
+        "audit": 0,
+        "manifests": 22,
+        "storage_objects": 110,
+        "incidents": 0,
+        "subject_keys": 70
+      },
+      "after": {
+        "custody": 22,
+        "events": 331,
+        "rejections": 396,
+        "audit": 0,
+        "manifests": 22,
+        "storage_objects": 110,
+        "incidents": 0,
+        "subject_keys": 70
+      },
+      "rejections": [
+        {
+          "cause": "key",
+          "http_code": 403
+        }
+      ],
+      "storage_rows": 0,
+      "minio": {
+        "ok": true,
+        "nodes": {
+          "n1": {
+            "batches/a4d2530a-c80c-4d81-988a-d7bb2d5d0a5a.json": false,
+            "manifests/a4d2530a-c80c-4d81-988a-d7bb2d5d0a5a.json": false
+          },
+          "n2": {
+            "batches/a4d2530a-c80c-4d81-988a-d7bb2d5d0a5a.json": false,
+            "manifests/a4d2530a-c80c-4d81-988a-d7bb2d5d0a5a.json": false
+          },
+          "n3": {
+            "batches/a4d2530a-c80c-4d81-988a-d7bb2d5d0a5a.json": false,
+            "manifests/a4d2530a-c80c-4d81-988a-d7bb2d5d0a5a.json": false
+          }
+        }
+      },
+      "unchanged": true,
+      "one_rejection": true,
+      "ok": true
+    }
+  ],
+  "redaction": {
+    "redacted": 8,
+    "total": 8
+  },
+  "pow": {
+    "rise_observed": true,
+    "rise_after_s": 0.964,
+    "peak_window_events": 60020.0,
+    "decay_after_s": 2.119,
+    "decay_from_peak_s": 1.155,
+    "valid_8bit": {
+      "status": 202,
+      "body": {
+        "status": "accepted",
+        "batch_id": "1e8fe63b-d72a-402e-93d2-2f0fa049a490",
+        "event_count": 20,
+        "custody_seq": 31,
+        "current_hash": "ea14216bf752bdcbe6f7f28b300b9feea105057f5ab0c0e65ee584f24a773d0d",
+        "required_pow_difficulty": 8
+      },
+      "ms": 433.1,
+      "batch_id": "1e8fe63b-d72a-402e-93d2-2f0fa049a490",
+      "events": 20
+    },
+    "burst_statuses": {
+      "422": 120
+    },
+    "burst_count": 120,
+    "samples_tail": [
+      {
+        "t": 2.024,
+        "difficulty": 8.0,
+        "window": 21520.0
+      },
+      {
+        "t": 2.074,
+        "difficulty": 8.0,
+        "window": 21520.0
+      },
+      {
+        "t": 2.119,
+        "difficulty": 6.0,
+        "window": 0.0
+      },
+      {
+        "t": 2.178,
+        "difficulty": 6.0,
+        "window": 0.0
+      },
+      {
+        "t": 2.229,
+        "difficulty": 6.0,
+        "window": 0.0
+      }
+    ]
+  },
+  "metrics_delta": {
+    "logs_received": 60020.0,
+    "logs_accepted": 20.0,
+    "batches_accepted": 1.0,
+    "pow_validations_accepted": 1.0,
+    "ingestion_samples": 1.0,
+    "rejections": {
+      "structure": 120.0,
+      "pow": 0.0,
+      "hash": 0.0,
+      "key": 0.0,
+      "signature": 0.0,
+      "clock": 0.0,
+      "replay": 0.0
+    }
+  },
+  "dashboards": {
+    "A": {
+      "file": "monitoring/grafana/jury/A-charge-normale.json",
+      "title": "Épreuve A — Charge normale",
+      "panels_with_data": 23,
+      "panels_without_data": [],
+      "simple_panels": 6,
+      "simple_with_data": 6,
+      "simple_without_data": []
+    },
+    "B": {
+      "file": "monitoring/grafana/jury/B-mur-ddos.json",
+      "title": "Épreuve B — Mur DDoS",
+      "panels_with_data": 19,
+      "panels_without_data": [],
+      "simple_panels": 6,
+      "simple_with_data": 6,
+      "simple_without_data": []
+    },
+    "D": {
+      "file": "monitoring/grafana/jury/D-homme-du-milieu.json",
+      "title": "Épreuve D — Homme du milieu et rejeu",
+      "panels_with_data": 12,
+      "panels_without_data": [
+        {
+          "id": 11,
+          "title": "Lots refusés par cause (par tranche de 10 s)",
+          "section": "Lecture experte"
+        },
+        {
+          "id": 12,
+          "title": "Codes HTTP renvoyés sur /ingest/batch (par tranche de 10 s)",
+          "section": "Lecture experte"
+        }
+      ],
+      "simple_panels": 6,
+      "simple_with_data": 6,
+      "simple_without_data": []
+    }
+  },
+  "checks": {
+    "valid_accepted": true,
+    "all_refusals_as_expected": true,
+    "pow_rise_under_2s": true,
+    "pow_decay_seen": true,
+    "valid_8bit_accepted": true,
+    "metrics_moved": true,
+    "dashboards_simple_complete": true
+  }
+}

@@ -1,0 +1,111 @@
+{
+  "warning": "Corpus regenere a l'execution des preuves avec la cle DEV locale.",
+  "public_key_role": "DEV only; the jury uses another trusted fingerprint",
+  "generated_at": "2026-12-14T18:05:40Z",
+  "cases": [
+    {
+      "file": "01-normal-batch.json",
+      "batch_id": "bab8cd53-f92b-40df-ada8-f066f892c13b",
+      "events": 10,
+      "expected_http": 202,
+      "expected": "accepted",
+      "note": ""
+    },
+    {
+      "file": "02-mixed-security-batch.json",
+      "batch_id": "b8c56d4a-3ebc-4b2c-8f28-f2d1775cf7ff",
+      "events": 25,
+      "expected_http": 202,
+      "expected": "accepted_and_classified",
+      "note": ""
+    },
+    {
+      "file": "03-secret-leak-batch.json",
+      "batch_id": "7a116b53-2527-4eb8-bbf3-b154bcd376b6",
+      "events": 8,
+      "expected_http": 202,
+      "expected": "accepted_after_redaction",
+      "note": ""
+    },
+    {
+      "file": "04-invalid-signature-batch.json",
+      "batch_id": "0ac2a654-539c-495c-ac13-e1b27c48bea1",
+      "events": 10,
+      "expected_http": 403,
+      "expected": "rejected_before_storage",
+      "note": ""
+    },
+    {
+      "file": "05-replay-first.json",
+      "batch_id": "4bb52534-dc97-4e69-8c26-bc99689b9a3e",
+      "events": 6,
+      "expected_http": 202,
+      "expected": "accepted_once",
+      "note": ""
+    },
+    {
+      "file": "06-replay-copy.json",
+      "batch_id": "4bb52534-dc97-4e69-8c26-bc99689b9a3e",
+      "events": 6,
+      "expected_http": 409,
+      "expected": "rejected_as_replay",
+      "note": "copie exacte du lot precedent"
+    },
+    {
+      "file": "07-insufficient-pow-batch.json",
+      "batch_id": "48c7b54f-dc13-41fe-a1d8-799279146417",
+      "events": 6,
+      "expected_http": 429,
+      "expected": "rejected_before_storage",
+      "note": ""
+    },
+    {
+      "file": "08-clock-skew-future.json",
+      "batch_id": "4c619f62-5508-464d-90f3-729468892864",
+      "events": 5,
+      "expected_http": 422,
+      "expected": "rejected_before_storage",
+      "note": ""
+    },
+    {
+      "file": "09-clock-skew-past.json",
+      "batch_id": "2aa574e1-4211-4aaf-9c69-bb2d3a92cb74",
+      "events": 5,
+      "expected_http": 422,
+      "expected": "rejected_before_storage",
+      "note": ""
+    },
+    {
+      "file": "10-multi-defect-structure.json",
+      "batch_id": "b0fb88c7-7347-41e2-83a4-d475fe6fb7c5",
+      "events": 0,
+      "expected_http": 422,
+      "expected": "structure_first",
+      "note": ""
+    },
+    {
+      "file": "11-multi-defect-pow-hash-key.json",
+      "batch_id": "3d23303c-4b67-452d-8c3e-25151bf9c9c2",
+      "events": 6,
+      "expected_http": 429,
+      "expected": "pow_first",
+      "note": ""
+    },
+    {
+      "file": "12-multi-defect-hash-key-signature.json",
+      "batch_id": "a148226b-a8b1-4d63-9fdf-2b97d09e4ade",
+      "events": 6,
+      "expected_http": 422,
+      "expected": "hash_first",
+      "note": ""
+    },
+    {
+      "file": "13-other-key-batch.json",
+      "batch_id": "a4d2530a-c80c-4d81-988a-d7bb2d5d0a5a",
+      "events": 6,
+      "expected_http": 403,
+      "expected": "key_first",
+      "note": ""
+    }
+  ]
+}

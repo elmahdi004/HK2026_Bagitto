@@ -10,7 +10,7 @@
 name: hk2026-chronos
 
 x-hk-env: &hk-env
-  HK_TEAM_SLUG: "chronos"
+  HK_TEAM_SLUG: "bagitto"
   HK_GENERATOR_PUBLIC_KEY_B64: ${HK_GENERATOR_PUBLIC_KEY_B64:-change-me}
   HK_GENERATOR_KEY_FINGERPRINT: ${HK_GENERATOR_KEY_FINGERPRINT:-change-me}
   HK_JURY_TOKEN: ${HK_JURY_TOKEN:-change-me}
@@ -233,7 +233,7 @@ services:
     restart: unless-stopped
     deploy:
       resources:
-        limits: {cpus: "0.01", memory: 32M}
+        limits: {cpus: "0.02", memory: 96M}
 
   grafana:
     image: ${HK_IMAGE_GRAFANA:-hk2026/grafana:12.1.0}

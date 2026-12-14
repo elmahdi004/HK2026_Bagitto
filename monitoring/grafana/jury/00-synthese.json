@@ -5,165 +5,882 @@
   "editable": false,
   "refresh": "5s",
   "schemaVersion": 39,
-  "time": {"from": "now-30m", "to": "now"},
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
   "timezone": "utc",
-  "tags": ["hk2026", "jury"],
-  "links": [{"type": "dashboards", "tags": ["jury"], "asDropdown": true, "title": "Épreuves", "keepTime": true, "includeVars": false, "targetBlank": false, "icon": "external link", "tooltip": ""}],
+  "tags": [
+    "hk2026",
+    "jury"
+  ],
+  "links": [
+    {
+      "type": "dashboards",
+      "tags": [
+        "jury"
+      ],
+      "asDropdown": true,
+      "title": "Épreuves",
+      "keepTime": true,
+      "includeVars": false,
+      "targetBlank": false,
+      "icon": "external link",
+      "tooltip": ""
+    }
+  ],
   "panels": [
     {
-      "id": 1, "type": "text", "title": "Comment lire cette page",
-      "gridPos": {"h": 4, "w": 24, "x": 0, "y": 0},
-      "options": {"mode": "markdown", "content": "**Une ligne pour tous, une ligne pour les experts.** Chaque case dit *oui ou non* en couleur : **vert** = conforme, **rouge** = à examiner, **pas de mesure** = l'équipe n'alimente pas cette mesure (c'est déjà une information). Le menu **Épreuves** (en haut) ouvre le tableau de bord détaillé de chaque épreuve A, B, C, D, F, G. Les cases marquées *(base)* sont lues **directement dans la base** par le jury, indépendamment de ce que l'API affirme."}
-    },
-
-    {"type": "row", "title": "Est-ce que la solution tient debout ?", "collapsed": false, "gridPos": {"h": 1, "w": 24, "x": 0, "y": 4}, "id": 2, "panels": []},
-    {
-      "id": 3, "type": "stat", "title": "Équipe évaluée",
-      "gridPos": {"h": 5, "w": 4, "x": 0, "y": 5},
-      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
-      "targets": [{"refId": "A", "expr": "hk_build_info", "legendFormat": "{{team}}", "instant": true}],
-      "options": {"textMode": "name", "colorMode": "none", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"]}},
-      "fieldConfig": {"defaults": {"noValue": "pas de mesure"}, "overrides": []}
-    },
-    {
-      "id": 4, "type": "stat", "title": "L'API répond (vu de l'extérieur)",
-      "gridPos": {"h": 5, "w": 4, "x": 4, "y": 5},
-      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
-      "targets": [{"refId": "A", "expr": "probe_success{job=\"probes\",service=\"api\"}"}],
-      "options": {"colorMode": "background", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"]}},
-      "fieldConfig": {"defaults": {"noValue": "pas de mesure",
-        "mappings": [{"type": "value", "options": {"0": {"text": "NON", "color": "red", "index": 0}, "1": {"text": "OUI", "color": "green", "index": 1}}}],
-        "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "green", "value": 1}]}}, "overrides": []}
+      "id": 1,
+      "type": "text",
+      "title": "Comment lire cette page",
+      "gridPos": {
+        "h": 4,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "**Une ligne pour tous, une ligne pour les experts.** Chaque case dit *oui ou non* en couleur : **vert** = conforme, **rouge** = à examiner, **pas de mesure** = l'équipe n'alimente pas cette mesure (c'est déjà une information). Le menu **Épreuves** (en haut) ouvre le tableau de bord détaillé de chaque épreuve A, B, C, D, F, G. Les cases marquées *(base)* sont lues **directement dans la base** par le jury, indépendamment de ce que l'API affirme."
+      }
     },
     {
-      "id": 5, "type": "stat", "title": "Archives joignables (sur 3)",
-      "gridPos": {"h": 5, "w": 4, "x": 8, "y": 5},
-      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
-      "targets": [{"refId": "A", "expr": "sum(probe_success{job=\"probes\",service=~\"n1|n2|n3\"})"}],
-      "options": {"colorMode": "background", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"]}},
-      "fieldConfig": {"defaults": {"noValue": "pas de mesure", "decimals": 0,
-        "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "orange", "value": 2}, {"color": "green", "value": 3}]}}, "overrides": []}
+      "type": "row",
+      "title": "Est-ce que la solution tient debout ?",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 4
+      },
+      "id": 2,
+      "panels": []
     },
     {
-      "id": 6, "type": "stat", "title": "Chaînes de preuve intactes",
+      "id": 3,
+      "type": "stat",
+      "title": "Équipe évaluée",
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 0,
+        "y": 5
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "hk-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "hk_build_info",
+          "legendFormat": "{{team}}",
+          "instant": true
+        }
+      ],
+      "options": {
+        "textMode": "name",
+        "colorMode": "none",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "pas de mesure"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "L'API répond (vu de l'extérieur)",
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 4,
+        "y": 5
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "hk-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "probe_success{job=\"probes\",service=\"api\"}"
+        }
+      ],
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "pas de mesure",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "NON",
+                  "color": "red",
+                  "index": 0
+                },
+                "1": {
+                  "text": "OUI",
+                  "color": "green",
+                  "index": 1
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Archives joignables (sur 3)",
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 8,
+        "y": 5
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "hk-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(probe_success{job=\"probes\",service=~\"n1|n2|n3\"})"
+        }
+      ],
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "pas de mesure",
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 2
+              },
+              {
+                "color": "green",
+                "value": 3
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Chaînes de preuve intactes",
       "description": "hk_chain_valid : 1 si la chaîne de garde et le journal d'audit, recalculés, sont intacts.",
-      "gridPos": {"h": 5, "w": 4, "x": 12, "y": 5},
-      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
-      "targets": [{"refId": "A", "expr": "min(hk_chain_valid)"}],
-      "options": {"colorMode": "background", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"]}},
-      "fieldConfig": {"defaults": {"noValue": "pas de mesure",
-        "mappings": [{"type": "value", "options": {"0": {"text": "NON", "color": "red", "index": 0}, "1": {"text": "OUI", "color": "green", "index": 1}}}],
-        "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "green", "value": 1}]}}, "overrides": []}
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 12,
+        "y": 5
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "hk-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "min(hk_chain_valid)"
+        }
+      ],
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "pas de mesure",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "NON",
+                  "color": "red",
+                  "index": 0
+                },
+                "1": {
+                  "text": "OUI",
+                  "color": "green",
+                  "index": 1
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
     },
     {
-      "id": 7, "type": "stat", "title": "Incidents d'intégrité non réparés",
-      "gridPos": {"h": 5, "w": 4, "x": 16, "y": 5},
-      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
-      "targets": [{"refId": "A", "expr": "hk_integrity_incidents_open"}],
-      "options": {"colorMode": "background", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"]}},
-      "fieldConfig": {"defaults": {"noValue": "pas de mesure", "decimals": 0,
-        "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 1}]}}, "overrides": []}
+      "id": 7,
+      "type": "stat",
+      "title": "Incidents d'intégrité non réparés",
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 16,
+        "y": 5
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "hk-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "hk_integrity_incidents_open"
+        }
+      ],
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "pas de mesure",
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
     },
     {
-      "id": 8, "type": "stat", "title": "Lots enregistrés (base)",
-      "gridPos": {"h": 5, "w": 4, "x": 20, "y": 5},
-      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
-      "targets": [{"refId": "A", "expr": "hk_db_rows_custody"}],
-      "options": {"colorMode": "value", "graphMode": "area", "reduceOptions": {"calcs": ["lastNotNull"]}},
-      "fieldConfig": {"defaults": {"noValue": "pas de mesure", "decimals": 0, "color": {"mode": "fixed", "fixedColor": "blue"}}, "overrides": []}
+      "id": 8,
+      "type": "stat",
+      "title": "Lots enregistrés (base)",
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 20,
+        "y": 5
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "hk-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "hk_db_rows_custody"
+        }
+      ],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "pas de mesure",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      }
     },
-
-    {"type": "row", "title": "Ressources — budget imposé : 4 vCPU et 6 Gio pour tout le projet", "collapsed": false, "gridPos": {"h": 1, "w": 24, "x": 0, "y": 10}, "id": 20, "panels": []},
     {
-      "id": 21, "type": "gauge", "title": "CPU utilisé (sur 4 vCPU)",
-      "gridPos": {"h": 7, "w": 4, "x": 0, "y": 11},
-      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
-      "targets": [{"refId": "A", "expr": "sum(rate(container_cpu_usage_seconds_total{container_label_com_docker_compose_project=~\"hk2026-.+\",service!=\"\"}[30s]))"}],
-      "fieldConfig": {"defaults": {"unit": "none", "decimals": 2, "min": 0, "max": 4, "noValue": "pas de mesure",
-        "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "orange", "value": 3.2}, {"color": "red", "value": 3.8}]}}, "overrides": []}
+      "type": "row",
+      "title": "Ressources — budget imposé : 4 vCPU et 6 Gio pour tout le projet",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 10
+      },
+      "id": 20,
+      "panels": []
     },
     {
-      "id": 22, "type": "gauge", "title": "Mémoire utilisée (sur 6 Gio)",
-      "gridPos": {"h": 7, "w": 4, "x": 4, "y": 11},
-      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
-      "targets": [{"refId": "A", "expr": "sum(container_memory_working_set_bytes{container_label_com_docker_compose_project=~\"hk2026-.+\",service!=\"\"})"}],
-      "fieldConfig": {"defaults": {"unit": "bytes", "min": 0, "max": 6442450944, "noValue": "pas de mesure",
-        "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "orange", "value": 5153960755}, {"color": "red", "value": 6012954214}]}}, "overrides": []}
+      "id": 21,
+      "type": "gauge",
+      "title": "CPU de l'hote Docker (coeurs occupes)",
+      "gridPos": {
+        "h": 7,
+        "w": 4,
+        "x": 0,
+        "y": 11
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "hk-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(node_cpu_seconds_total{mode!=\"idle\"}[30s]))"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 2,
+          "min": 0,
+          "max": 4,
+          "noValue": "pas de mesure",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 3.2
+              },
+              {
+                "color": "red",
+                "value": 3.8
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
     },
     {
-      "id": 23, "type": "timeseries", "title": "CPU par service (vCPU)",
-      "gridPos": {"h": 7, "w": 8, "x": 8, "y": 11},
-      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
-      "targets": [{"refId": "A", "expr": "sum by (service) (rate(container_cpu_usage_seconds_total{container_label_com_docker_compose_project=~\"hk2026-.+\",service!=\"\"}[30s]))", "legendFormat": "{{service}}"}],
-      "fieldConfig": {"defaults": {"unit": "none", "custom": {"stacking": {"mode": "normal"}, "fillOpacity": 30}}, "overrides": []}
+      "id": 22,
+      "type": "gauge",
+      "title": "Memoire de l'hote Docker (Gio utilises)",
+      "gridPos": {
+        "h": 7,
+        "w": 4,
+        "x": 4,
+        "y": 11
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "hk-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes) / 1024 / 1024 / 1024"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "min": 0,
+          "max": 6442450944,
+          "noValue": "pas de mesure",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 5153960755
+              },
+              {
+                "color": "red",
+                "value": 6012954214
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
     },
     {
-      "id": 24, "type": "timeseries", "title": "Mémoire par service",
-      "gridPos": {"h": 7, "w": 8, "x": 16, "y": 11},
-      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
-      "targets": [{"refId": "A", "expr": "sum by (service) (container_memory_working_set_bytes{container_label_com_docker_compose_project=~\"hk2026-.+\",service!=\"\"})", "legendFormat": "{{service}}"}],
-      "fieldConfig": {"defaults": {"unit": "bytes", "custom": {"stacking": {"mode": "normal"}, "fillOpacity": 30}}, "overrides": []}
+      "id": 23,
+      "type": "timeseries",
+      "title": "CPU des etapes d'ingestion (s CPU/s)",
+      "gridPos": {
+        "h": 7,
+        "w": 8,
+        "x": 8,
+        "y": 11
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "hk-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (stage) (rate(hk_ingestion_cpu_seconds_sum[$__range]))",
+          "legendFormat": "{{service}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "custom": {
+            "stacking": {
+              "mode": "normal"
+            },
+            "fillOpacity": 30
+          }
+        },
+        "overrides": []
+      }
     },
-
-    {"type": "row", "title": "Un indicateur clé par épreuve (détail : menu Épreuves)", "collapsed": false, "gridPos": {"h": 1, "w": 24, "x": 0, "y": 18}, "id": 30, "panels": []},
     {
-      "id": 31, "type": "stat", "title": "A · temps d'enregistrement (99 % des lots)",
+      "id": 24,
+      "type": "timeseries",
+      "title": "Memoire : API et hote Docker (octets)",
+      "gridPos": {
+        "h": 7,
+        "w": 8,
+        "x": 16,
+        "y": 11
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "hk-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "process_resident_memory_bytes{job=\"api\"}",
+          "legendFormat": "{{service}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "custom": {
+            "stacking": {
+              "mode": "normal"
+            },
+            "fillOpacity": 30
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "row",
+      "title": "Un indicateur clé par épreuve (détail : menu Épreuves)",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 18
+      },
+      "id": 30,
+      "panels": []
+    },
+    {
+      "id": 31,
+      "type": "stat",
+      "title": "A · temps d'enregistrement (99 % des lots)",
       "description": "Objectif : moins de 50 ms entre la réception complète d'un lot et son écriture durable.",
-      "gridPos": {"h": 5, "w": 4, "x": 0, "y": 19},
-      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
-      "targets": [{"refId": "A", "expr": "histogram_quantile(0.99, sum by (le) (rate(hk_ingestion_seconds_bucket[1m])))"}],
-      "options": {"colorMode": "background", "graphMode": "area", "reduceOptions": {"calcs": ["lastNotNull"]}},
-      "fieldConfig": {"defaults": {"unit": "s", "noValue": "pas de mesure",
-        "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 0.05}]}}, "overrides": []}
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 0,
+        "y": 19
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "hk-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.99, sum by (le) (rate(hk_ingestion_seconds_bucket[1m])))"
+        }
+      ],
+      "options": {
+        "colorMode": "background",
+        "graphMode": "area",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "noValue": "pas de mesure",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 0.05
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
     },
     {
-      "id": 32, "type": "stat", "title": "B · bons événements encore acceptés (/s)",
-      "gridPos": {"h": 5, "w": 4, "x": 4, "y": 19},
-      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
-      "targets": [{"refId": "A", "expr": "sum(rate(hk_logs_accepted_total[30s]))"}],
-      "options": {"colorMode": "value", "graphMode": "area", "reduceOptions": {"calcs": ["lastNotNull"]}},
-      "fieldConfig": {"defaults": {"unit": "short", "decimals": 0, "noValue": "pas de mesure", "color": {"mode": "fixed", "fixedColor": "blue"}}, "overrides": []}
+      "id": 32,
+      "type": "stat",
+      "title": "B · bons événements encore acceptés (/s)",
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 4,
+        "y": 19
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "hk-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(hk_logs_accepted_total[30s]))"
+        }
+      ],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "noValue": "pas de mesure",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      }
     },
     {
-      "id": 33, "type": "stat", "title": "C · dernière vérification d'intégrité il y a",
-      "gridPos": {"h": 5, "w": 4, "x": 8, "y": 19},
-      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
-      "targets": [{"refId": "A", "expr": "time() - (hk_integrity_last_verification_timestamp > 0)"}],
-      "options": {"colorMode": "background", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"]}},
-      "fieldConfig": {"defaults": {"unit": "s", "decimals": 0, "noValue": "jamais",
-        "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "orange", "value": 15}, {"color": "red", "value": 30}]}}, "overrides": []}
+      "id": 33,
+      "type": "stat",
+      "title": "C · dernière vérification d'intégrité il y a",
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 8,
+        "y": 19
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "hk-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "time() - (hk_integrity_last_verification_timestamp > 0)"
+        }
+      ],
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "decimals": 0,
+          "noValue": "jamais",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 15
+              },
+              {
+                "color": "red",
+                "value": 30
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
     },
     {
-      "id": 34, "type": "stat", "title": "D · lots falsifiés refusés (période)",
-      "gridPos": {"h": 5, "w": 4, "x": 12, "y": 19},
-      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
-      "targets": [{"refId": "A", "expr": "sum(increase(hk_rejections_total{cause=~\"hash|key|signature|clock|replay\"}[$__range]))"}],
-      "options": {"colorMode": "value", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"]}},
-      "fieldConfig": {"defaults": {"decimals": 0, "noValue": "pas de mesure", "color": {"mode": "fixed", "fixedColor": "blue"}}, "overrides": []}
+      "id": 34,
+      "type": "stat",
+      "title": "D · lots falsifiés refusés (période)",
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 12,
+        "y": 19
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "hk-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(increase(hk_rejections_total{cause=~\"hash|key|signature|clock|replay\"}[$__range]))"
+        }
+      ],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "noValue": "pas de mesure",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      }
     },
     {
-      "id": 35, "type": "stat", "title": "F · retard de copie le plus grand",
-      "gridPos": {"h": 5, "w": 4, "x": 16, "y": 19},
-      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
-      "targets": [{"refId": "A", "expr": "max(hk_replication_lag_seconds)"}],
-      "options": {"colorMode": "background", "graphMode": "area", "reduceOptions": {"calcs": ["lastNotNull"]}},
-      "fieldConfig": {"defaults": {"unit": "s", "noValue": "pas de mesure",
-        "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "orange", "value": 30}, {"color": "red", "value": 120}]}}, "overrides": []}
+      "id": 35,
+      "type": "stat",
+      "title": "F · retard de copie le plus grand",
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 16,
+        "y": 19
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "hk-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max(hk_replication_lag_seconds)"
+        }
+      ],
+      "options": {
+        "colorMode": "background",
+        "graphMode": "area",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "noValue": "pas de mesure",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 30
+              },
+              {
+                "color": "red",
+                "value": 120
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
     },
     {
-      "id": 36, "type": "stat", "title": "G · secrets suspects en clair (base)",
+      "id": 36,
+      "type": "stat",
+      "title": "G · secrets suspects en clair (base)",
       "description": "Lignes récentes de la base qui ressemblent à un mot de passe, un jeton ou une clé non masqués. Doit rester à 0.",
-      "gridPos": {"h": 5, "w": 4, "x": 20, "y": 19},
-      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
-      "targets": [{"refId": "A", "expr": "hk_db_secret_scan_suspects"}],
-      "options": {"colorMode": "background", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"]}},
-      "fieldConfig": {"defaults": {"decimals": 0, "noValue": "pas de mesure",
-        "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 1}]}}, "overrides": []}
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 20,
+        "y": 19
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "hk-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "hk_db_secret_scan_suspects"
+        }
+      ],
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "noValue": "pas de mesure",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
     },
     {
-      "id": 40, "type": "dashlist", "title": "Tableaux de bord des épreuves",
-      "gridPos": {"h": 6, "w": 24, "x": 0, "y": 24},
-      "options": {"showStarred": false, "showRecentlyViewed": false, "showSearch": true, "showHeadings": false, "query": "", "tags": ["jury"], "maxItems": 10, "includeVars": false, "keepTime": true}
+      "id": 40,
+      "type": "dashlist",
+      "title": "Tableaux de bord des épreuves",
+      "gridPos": {
+        "h": 6,
+        "w": 24,
+        "x": 0,
+        "y": 24
+      },
+      "options": {
+        "showStarred": false,
+        "showRecentlyViewed": false,
+        "showSearch": true,
+        "showHeadings": false,
+        "query": "",
+        "tags": [
+          "jury"
+        ],
+        "maxItems": 10,
+        "includeVars": false,
+        "keepTime": true
+      }
     }
   ]
 }

@@ -1,0 +1,109 @@
+{
+  "generated_at": "2026-12-14T17:50:58Z",
+  "cases": [
+    {
+      "file": "01-normal-batch.json",
+      "batch_id": "54a7b05d-37b0-46eb-b86d-23fd75afe273",
+      "events": 10,
+      "expected_http": 202,
+      "expected": "accepted",
+      "note": ""
+    },
+    {
+      "file": "02-mixed-security-batch.json",
+      "batch_id": "4338baa7-459e-4b78-9ce8-e2c0f30bbf4f",
+      "events": 25,
+      "expected_http": 202,
+      "expected": "accepted_and_classified",
+      "note": ""
+    },
+    {
+      "file": "03-secret-leak-batch.json",
+      "batch_id": "8d1985d1-1e1c-4473-9e37-9b3954fe6061",
+      "events": 8,
+      "expected_http": 202,
+      "expected": "accepted_after_redaction",
+      "note": ""
+    },
+    {
+      "file": "04-invalid-signature-batch.json",
+      "batch_id": "4c6f6fc5-ce7c-4899-9d7f-4073f6fa65be",
+      "events": 10,
+      "expected_http": 403,
+      "expected": "rejected_before_storage",
+      "note": ""
+    },
+    {
+      "file": "05-replay-first.json",
+      "batch_id": "ab6aa575-795f-41d0-8769-b2255fdd947b",
+      "events": 6,
+      "expected_http": 202,
+      "expected": "accepted_once",
+      "note": ""
+    },
+    {
+      "file": "06-replay-copy.json",
+      "batch_id": "ab6aa575-795f-41d0-8769-b2255fdd947b",
+      "events": 6,
+      "expected_http": 409,
+      "expected": "rejected_as_replay",
+      "note": "copie exacte du lot precedent"
+    },
+    {
+      "file": "07-insufficient-pow-batch.json",
+      "batch_id": "f1e38323-d7b3-4c0e-8f88-b6eb9a4e3344",
+      "events": 6,
+      "expected_http": 429,
+      "expected": "rejected_before_storage",
+      "note": ""
+    },
+    {
+      "file": "08-clock-skew-future.json",
+      "batch_id": "f9770de7-a2f9-483d-a16a-9fd2708bdb46",
+      "events": 5,
+      "expected_http": 422,
+      "expected": "rejected_before_storage",
+      "note": ""
+    },
+    {
+      "file": "09-clock-skew-past.json",
+      "batch_id": "9bb0254b-ec54-41ce-a6a1-b9fb44e62701",
+      "events": 5,
+      "expected_http": 422,
+      "expected": "rejected_before_storage",
+      "note": ""
+    },
+    {
+      "file": "10-multi-defect-structure.json",
+      "batch_id": "7708b42e-20ae-4555-aec9-5eff1ab6b4b2",
+      "events": 0,
+      "expected_http": 422,
+      "expected": "structure_first",
+      "note": ""
+    },
+    {
+      "file": "11-multi-defect-pow-hash-key.json",
+      "batch_id": "a7e2ec9c-659d-4327-b605-142a0bdb2134",
+      "events": 6,
+      "expected_http": 429,
+      "expected": "pow_first",
+      "note": ""
+    },
+    {
+      "file": "12-multi-defect-hash-key-signature.json",
+      "batch_id": "d2978b9a-ff90-45ea-94b4-2e435cca1321",
+      "events": 6,
+      "expected_http": 422,
+      "expected": "hash_first",
+      "note": ""
+    },
+    {
+      "file": "13-other-key-batch.json",
+      "batch_id": "b5a6e1e9-452e-4e95-a640-8f76da022ae5",
+      "events": 6,
+      "expected_http": 403,
+      "expected": "key_first",
+      "note": ""
+    }
+  ]
+}
