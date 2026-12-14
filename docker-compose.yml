@@ -7,7 +7,7 @@
 # Vous pouvez ajouter des services (workers...) ; gardez les labels hk2026.role et les limites.
 # Budget total imposé par le jury : 4 vCPU, 6 Gio de RAM (exporteurs compris).
 
-name: hk2026-chronos
+name: hk2026-bagitto
 
 x-hk-env: &hk-env
   HK_TEAM_SLUG: "bagitto"
@@ -45,12 +45,12 @@ x-minio: &minio
   restart: unless-stopped
   deploy:
     resources:
-      limits: {cpus: "0.35", memory: 384M}
+      limits: {cpus: "0.25", memory: 384M}
 
 services:
   api:
     build: *python-build
-    image: hk2026-chronos/api:local
+    image: hk2026-bagitto/api:local
     labels:
       hk2026.role: gateway
     ports:
@@ -72,7 +72,7 @@ services:
 
   storage-init:
     build: *python-build
-    image: hk2026-chronos/api:local
+    image: hk2026-bagitto/api:local
     command: ["python", "-m", "app.init_storage"]
     environment: *hk-env
     depends_on: [warm-n1, cold-n2, cold-n3]
@@ -81,20 +81,6 @@ services:
 
   hot:
     image: ${HK_IMAGE_TIMESCALE:-hk2026/timescaledb:2.18.2-pg16}
-    command:
-      - postgres
-      - -c
-      - shared_buffers=512MB
-      - -c
-      - effective_cache_size=1GB
-      - -c
-      - checkpoint_timeout=10min
-      - -c
-      - max_wal_size=2GB
-      - -c
-      - wal_compression=on
-      - -c
-      - log_min_duration_statement=-1
     labels:
       hk2026.role: hot
     environment:
@@ -123,9 +109,6 @@ services:
     labels:
       hk2026.role: warm-n1
     volumes: [n1-data:/data]
-    deploy:
-      resources:
-        limits: {cpus: "0.3", memory: 384M}
 
   cold-n2:
     <<: *minio
@@ -152,18 +135,21 @@ services:
     restart: unless-stopped
     deploy:
       resources:
-        limits: {cpus: "0.1", memory: 512M}
+        limits: {cpus: "0.25", memory: 512M}
 
   # --- exporteurs pour les tableaux de bord (fournis, ne pas retirer) -------------------
   cadvisor:            # CPU, mémoire, réseau, redémarrages de chaque conteneur
     image: ${HK_IMAGE_CADVISOR:-hk2026/cadvisor:v0.49.1}
     command:
       - --docker_only=true
+      - --containerd=/run/containerd/containerd.sock
+      - --containerd-namespace=moby
       - --housekeeping_interval=5s
       - --store_container_labels=false
       - --whitelisted_container_labels=com.docker.compose.project,com.docker.compose.service,hk2026.role
       - --disable_metrics=percpu,sched,tcp,udp,hugetlb,referenced_memory,cpu_topology,resctrl,advtcp,memory_numa,process
     privileged: true
+    cgroup: host
     devices: ["/dev/kmsg"]
     volumes:
       - /:/rootfs:ro
@@ -175,7 +161,7 @@ services:
     restart: unless-stopped
     deploy:
       resources:
-        limits: {cpus: "0.05", memory: 128M}
+        limits: {cpus: "0.1", memory: 128M}
 
   node-exporter:       # CPU, mémoire, disque, réseau de la machine hôte
     image: ${HK_IMAGE_NODE_EXPORTER:-hk2026/node-exporter:v1.8.2}
@@ -197,19 +183,13 @@ services:
     restart: unless-stopped
     deploy:
       resources:
-        limits: {cpus: "0.02", memory: 64M}
+        limits: {cpus: "0.05", memory: 64M}
 
   postgres-exporter:   # vérité terrain lue dans la base, indépendamment des compteurs de l'API
     image: ${HK_IMAGE_POSTGRES_EXPORTER:-hk2026/postgres-exporter:v0.15.0}
     command:
       - --extend.query-path=/etc/postgres-exporter/queries.yaml
       - --no-collector.stat_bgwriter
-      # Les collecteurs par défaut lisaient pg_stat_user_tables / pg_locks à
-      # chaque scrape (350 ms + 100 ms) et affamaient le COPY d'ingestion : les
-      # tableaux de bord du jury n'utilisent que les requêtes hk_db_* ci-dessous.
-      - --no-collector.stat_user_tables
-      - --no-collector.statio_user_tables
-      - --no-collector.locks
     environment:
       DATA_SOURCE_URI: hot:5432/${HK_DB_NAME:-hk2026}?sslmode=disable
       DATA_SOURCE_USER: ${HK_DB_USER:-hk2026}
@@ -222,7 +202,7 @@ services:
     restart: unless-stopped
     deploy:
       resources:
-        limits: {cpus: "0.02", memory: 64M}
+        limits: {cpus: "0.05", memory: 64M}
 
   blackbox:            # sondes : chaque service répond-il, et en combien de temps ?
     image: ${HK_IMAGE_BLACKBOX:-hk2026/blackbox-exporter:v0.25.0}
@@ -233,7 +213,7 @@ services:
     restart: unless-stopped
     deploy:
       resources:
-        limits: {cpus: "0.02", memory: 96M}
+        limits: {cpus: "0.05", memory: 32M}
 
   grafana:
     image: ${HK_IMAGE_GRAFANA:-hk2026/grafana:12.1.0}
@@ -263,7 +243,7 @@ services:
     restart: unless-stopped
     deploy:
       resources:
-        limits: {cpus: "0.1", memory: 384M}
+        limits: {cpus: "0.25", memory: 384M}
 
 networks:
   application: {}

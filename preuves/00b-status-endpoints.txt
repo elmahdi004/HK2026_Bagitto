@@ -1,0 +1,66 @@
+=== GET /storage/status ===
+{
+  "timestamp": "2026-12-14T17:43:14.898160Z",
+  "nodes": {
+    "n1": {
+      "healthy": true,
+      "object_count": 1996,
+      "size_bytes": 898060789,
+      "replication_lag_seconds": 0.0,
+      "last_sync_at": "2026-12-14T17:43:10.214647Z",
+      "object_lock_mode": null,
+      "retention_until": null
+    },
+    "n2": {
+      "healthy": true,
+      "object_count": 1996,
+      "size_bytes": 897603272,
+      "replication_lag_seconds": 0.0,
+      "last_sync_at": "2026-12-14T17:43:10.214718Z",
+      "object_lock_mode": "COMPLIANCE",
+      "retention_until": "2027-12-14T17:43:14.894668Z"
+    },
+    "n3": {
+      "healthy": true,
+      "object_count": 1996,
+      "size_bytes": 897603272,
+      "replication_lag_seconds": 0.0,
+      "last_sync_at": "2026-12-14T17:43:10.214678Z",
+      "object_lock_mode": "COMPLIANCE",
+      "retention_until": "2027-12-14T17:43:14.894668Z"
+    }
+  }
+}
+=== GET /integrity/status ===
+{
+  "timestamp": "2026-12-14T17:43:14.926722Z",
+  "interval_seconds": 10,
+  "last_verification_at": "2026-12-14T17:43:03.439762Z",
+  "last_verification_age_seconds": 11.486954,
+  "chain": {
+    "custody": true,
+    "audit": true,
+    "length": 1996
+  },
+  "incidents": {
+    "open": 0,
+    "restored": 310,
+    "failed": 0
+  },
+  "last_pass": {
+    "checked": 300,
+    "repaired": 0,
+    "incidents": 0,
+    "chain": {
+      "custody": true,
+      "audit": true,
+      "length": 1996
+    },
+    "at": "2026-12-14T17:43:03.439762Z"
+  },
+  "nodes": {
+    "n1": true,
+    "n2": true,
+    "n3": true
+  }
+}

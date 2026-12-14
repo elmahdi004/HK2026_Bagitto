@@ -1,0 +1,23 @@
+﻿=== grafana /api/health ===
+{
+    "database":  "ok",
+    "version":  "12.1.0",
+    "commit":  "ccd7b6ce7ea6184b8c7eb1de044174147dd9a648"
+}
+=== tableaux de bord visibles sans jeton ===
+
+title                                   uid                  folderTitle                  
+-----                                   ---                  -----------                  
+HK 2026                                 dg79itwdvbu2oe                                    
+HK 2026 â Ãpreuves du jury           cg79iu1uiu22ob                                    
+HK 2026 â War Room                    hk2026-war-room      HK 2026                      
+Ãpreuve A â Charge normale           hk2026-jury-a        HK 2026 â Ãpreuves du jury
+Ãpreuve B â Mur DDoS                 hk2026-jury-b        HK 2026 â Ãpreuves du jury
+Ãpreuve C â Pirate silencieux        hk2026-jury-c        HK 2026 â Ãpreuves du jury
+Ãpreuve D â Homme du milieu et rejeu hk2026-jury-d        HK 2026 â Ãpreuves du jury
+Ãpreuve F â Perte d'une archive      hk2026-jury-f        HK 2026 â Ãpreuves du jury
+Ãpreuve G â PiÃ¨ge Ã©thique          hk2026-jury-g        HK 2026 â Ãpreuves du jury
+HK 2026 â SynthÃ¨se du jury           hk2026-jury-synthese HK 2026 â Ãpreuves du jury
+
+
+

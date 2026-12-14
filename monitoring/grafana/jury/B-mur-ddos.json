@@ -5,678 +5,145 @@
   "editable": false,
   "refresh": "5s",
   "schemaVersion": 39,
-  "time": {
-    "from": "now-15m",
-    "to": "now"
-  },
+  "time": {"from": "now-15m", "to": "now"},
   "timezone": "utc",
-  "tags": [
-    "hk2026",
-    "jury"
-  ],
-  "links": [
-    {
-      "type": "dashboards",
-      "tags": [
-        "jury"
-      ],
-      "asDropdown": true,
-      "title": "Épreuves",
-      "keepTime": true,
-      "includeVars": false,
-      "targetBlank": false,
-      "icon": "external link",
-      "tooltip": ""
-    }
-  ],
+  "tags": ["hk2026", "jury"],
+  "links": [{"type": "dashboards", "tags": ["jury"], "asDropdown": true, "title": "Épreuves", "keepTime": true, "includeVars": false, "targetBlank": false, "icon": "external link", "tooltip": ""}],
   "panels": [
     {
-      "id": 1,
-      "type": "text",
-      "title": "Ce que vérifie l'épreuve B",
-      "gridPos": {
-        "h": 3,
-        "w": 24,
-        "x": 0,
-        "y": 0
-      },
-      "options": {
-        "mode": "markdown",
-        "content": "**La question :** sous une inondation de **50 000 événements/s**, majoritairement des lots qui n'ont pas « payé » le calcul anti-abus, la solution **reste-t-elle debout**, **rejette-t-elle vite** les mauvais lots, et **laisse-t-elle passer les bons** ? La difficulté du calcul exigé doit monter quand la pression monte."
-      }
+      "id": 1, "type": "text", "title": "Ce que vérifie l'épreuve B",
+      "gridPos": {"h": 3, "w": 24, "x": 0, "y": 0},
+      "options": {"mode": "markdown", "content": "**La question :** sous une inondation de **50 000 événements/s**, majoritairement des lots qui n'ont pas « payé » le calcul anti-abus, la solution **reste-t-elle debout**, **rejette-t-elle vite** les mauvais lots, et **laisse-t-elle passer les bons** ? La difficulté du calcul exigé doit monter quand la pression monte."}
+    },
+
+    {"type": "row", "title": "Lecture simple — pour tous", "collapsed": false, "gridPos": {"h": 1, "w": 24, "x": 0, "y": 3}, "id": 2, "panels": []},
+    {
+      "id": 3, "type": "stat", "title": "L'API reste debout (vu de l'extérieur)",
+      "gridPos": {"h": 5, "w": 4, "x": 0, "y": 4},
+      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
+      "targets": [{"refId": "A", "expr": "min_over_time(probe_success{job=\"probes\",service=\"api\"}[$__range])"}],
+      "options": {"colorMode": "background", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"]}},
+      "fieldConfig": {"defaults": {"noValue": "pas de mesure",
+        "mappings": [{"type": "value", "options": {"0": {"text": "NON, tombée", "color": "red", "index": 0}, "1": {"text": "OUI, toujours", "color": "green", "index": 1}}}],
+        "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "green", "value": 1}]}}, "overrides": []}
     },
     {
-      "type": "row",
-      "title": "Lecture simple — pour tous",
-      "collapsed": false,
-      "gridPos": {
-        "h": 1,
-        "w": 24,
-        "x": 0,
-        "y": 3
-      },
-      "id": 2,
-      "panels": []
+      "id": 4, "type": "stat", "title": "Bons événements encore enregistrés (/s)",
+      "gridPos": {"h": 5, "w": 4, "x": 4, "y": 4},
+      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
+      "targets": [{"refId": "A", "expr": "sum(rate(hk_logs_accepted_total[30s]))"}],
+      "options": {"colorMode": "background", "graphMode": "area", "reduceOptions": {"calcs": ["lastNotNull"]}},
+      "fieldConfig": {"defaults": {"unit": "short", "decimals": 0, "noValue": "pas de mesure",
+        "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "green", "value": 1}]}}, "overrides": []}
     },
     {
-      "id": 3,
-      "type": "stat",
-      "title": "L'API reste debout (vu de l'extérieur)",
-      "gridPos": {
-        "h": 5,
-        "w": 4,
-        "x": 0,
-        "y": 4
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "hk-prometheus"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "min_over_time(probe_success{job=\"probes\",service=\"api\"}[$__range])"
-        }
-      ],
-      "options": {
-        "colorMode": "background",
-        "graphMode": "none",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ]
-        }
-      },
-      "fieldConfig": {
-        "defaults": {
-          "noValue": "pas de mesure",
-          "mappings": [
-            {
-              "type": "value",
-              "options": {
-                "0": {
-                  "text": "NON, tombée",
-                  "color": "red",
-                  "index": 0
-                },
-                "1": {
-                  "text": "OUI, toujours",
-                  "color": "green",
-                  "index": 1
-                }
-              }
-            }
-          ],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "red",
-                "value": null
-              },
-              {
-                "color": "green",
-                "value": 1
-              }
-            ]
-          }
-        },
-        "overrides": []
-      }
+      "id": 5, "type": "stat", "title": "Lots refusés faute de calcul anti-abus",
+      "gridPos": {"h": 5, "w": 4, "x": 8, "y": 4},
+      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
+      "targets": [{"refId": "A", "expr": "sum(increase(hk_rejections_total{cause=\"pow\"}[$__range]))"}],
+      "options": {"colorMode": "value", "graphMode": "area", "reduceOptions": {"calcs": ["lastNotNull"]}},
+      "fieldConfig": {"defaults": {"decimals": 0, "noValue": "pas de mesure", "color": {"mode": "fixed", "fixedColor": "blue"}}, "overrides": []}
     },
     {
-      "id": 4,
-      "type": "stat",
-      "title": "Bons événements encore enregistrés (/s)",
-      "gridPos": {
-        "h": 5,
-        "w": 4,
-        "x": 4,
-        "y": 4
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "hk-prometheus"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "sum(rate(hk_logs_accepted_total[30s]))"
-        }
-      ],
-      "options": {
-        "colorMode": "background",
-        "graphMode": "area",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ]
-        }
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "decimals": 0,
-          "noValue": "pas de mesure",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "red",
-                "value": null
-              },
-              {
-                "color": "green",
-                "value": 1
-              }
-            ]
-          }
-        },
-        "overrides": []
-      }
+      "id": 6, "type": "stat", "title": "Temps d'enregistrement des bons lots (99 %)",
+      "gridPos": {"h": 5, "w": 4, "x": 12, "y": 4},
+      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
+      "targets": [{"refId": "A", "expr": "histogram_quantile(0.99, sum by (le) (rate(hk_ingestion_seconds_bucket[1m])))"}],
+      "options": {"colorMode": "background", "graphMode": "area", "reduceOptions": {"calcs": ["lastNotNull"]}},
+      "fieldConfig": {"defaults": {"unit": "s", "noValue": "pas de mesure",
+        "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "orange", "value": 0.05}, {"color": "red", "value": 0.25}]}}, "overrides": []}
     },
     {
-      "id": 5,
-      "type": "stat",
-      "title": "Lots refusés faute de calcul anti-abus",
-      "gridPos": {
-        "h": 5,
-        "w": 4,
-        "x": 8,
-        "y": 4
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "hk-prometheus"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "sum(increase(hk_rejections_total{cause=\"pow\"}[$__range]))"
-        }
-      ],
-      "options": {
-        "colorMode": "value",
-        "graphMode": "area",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ]
-        }
-      },
-      "fieldConfig": {
-        "defaults": {
-          "decimals": 0,
-          "noValue": "pas de mesure",
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "blue"
-          }
-        },
-        "overrides": []
-      }
-    },
-    {
-      "id": 6,
-      "type": "stat",
-      "title": "Temps d'enregistrement des bons lots (99 %)",
-      "gridPos": {
-        "h": 5,
-        "w": 4,
-        "x": 12,
-        "y": 4
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "hk-prometheus"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "histogram_quantile(0.99, sum by (le) (rate(hk_ingestion_seconds_bucket[1m])))"
-        }
-      ],
-      "options": {
-        "colorMode": "background",
-        "graphMode": "area",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ]
-        }
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "s",
-          "noValue": "pas de mesure",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "orange",
-                "value": 0.05
-              },
-              {
-                "color": "red",
-                "value": 0.25
-              }
-            ]
-          }
-        },
-        "overrides": []
-      }
-    },
-    {
-      "id": 7,
-      "type": "stat",
-      "title": "Difficulté exigée (bits)",
+      "id": 7, "type": "stat", "title": "Difficulté exigée (bits)",
       "description": "6 bits au repos ; doit monter quand le flux dépasse le seuil, puis redescendre.",
-      "gridPos": {
-        "h": 5,
-        "w": 4,
-        "x": 16,
-        "y": 4
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "hk-prometheus"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "hk_pow_difficulty"
-        }
-      ],
-      "options": {
-        "colorMode": "value",
-        "graphMode": "area",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ]
-        }
-      },
-      "fieldConfig": {
-        "defaults": {
-          "decimals": 0,
-          "noValue": "pas de mesure",
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "purple"
-          }
-        },
-        "overrides": []
-      }
+      "gridPos": {"h": 5, "w": 4, "x": 16, "y": 4},
+      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
+      "targets": [{"refId": "A", "expr": "hk_pow_difficulty"}],
+      "options": {"colorMode": "value", "graphMode": "area", "reduceOptions": {"calcs": ["lastNotNull"]}},
+      "fieldConfig": {"defaults": {"decimals": 0, "noValue": "pas de mesure", "color": {"mode": "fixed", "fixedColor": "purple"}}, "overrides": []}
     },
     {
-      "id": 8,
-      "type": "stat",
-      "title": "Redemarrages de l'API",
-      "gridPos": {
-        "h": 5,
-        "w": 4,
-        "x": 20,
-        "y": 4
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "hk-prometheus"
-      },
+      "id": 8, "type": "stat", "title": "Redémarrages de conteneurs",
+      "gridPos": {"h": 5, "w": 4, "x": 20, "y": 4},
+      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
+      "targets": [{"refId": "A", "expr": "sum(changes(container_start_time_seconds{container_label_com_docker_compose_project=~\"hk2026-.+\",service!=\"\"}[$__range]))"}],
+      "options": {"colorMode": "background", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"]}},
+      "fieldConfig": {"defaults": {"decimals": 0, "noValue": "pas de mesure",
+        "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 1}]}}, "overrides": []}
+    },
+
+    {"type": "row", "title": "Lecture experte", "collapsed": false, "gridPos": {"h": 1, "w": 24, "x": 0, "y": 9}, "id": 10, "panels": []},
+    {
+      "id": 11, "type": "timeseries", "title": "Flux : reçu, accepté, lots refusés par cause (/s)",
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 10},
+      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
       "targets": [
-        {
-          "refId": "A",
-          "expr": "sum(changes(process_start_time_seconds{job=\"api\"}[$__range]))"
-        }
+        {"refId": "A", "expr": "sum(rate(hk_logs_received_total[30s]))", "legendFormat": "événements reçus"},
+        {"refId": "B", "expr": "sum(rate(hk_logs_accepted_total[30s]))", "legendFormat": "événements acceptés"},
+        {"refId": "C", "expr": "sum by (cause) (rate(hk_rejections_total[30s])) > 0", "legendFormat": "lots refusés : {{cause}}"}
       ],
-      "options": {
-        "colorMode": "background",
-        "graphMode": "none",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ]
-        }
-      },
-      "fieldConfig": {
-        "defaults": {
-          "decimals": 0,
-          "noValue": "pas de mesure",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "red",
-                "value": 1
-              }
-            ]
-          }
-        },
-        "overrides": []
-      }
+      "fieldConfig": {"defaults": {"unit": "short"}, "overrides": [
+        {"matcher": {"id": "byRegexp", "options": "lots refusés.*"}, "properties": [{"id": "custom.axisPlacement", "value": "right"}, {"id": "custom.drawStyle", "value": "bars"}, {"id": "custom.fillOpacity", "value": 60}]}
+      ]}
     },
     {
-      "type": "row",
-      "title": "Lecture experte",
-      "collapsed": false,
-      "gridPos": {
-        "h": 1,
-        "w": 24,
-        "x": 0,
-        "y": 9
-      },
-      "id": 10,
-      "panels": []
+      "id": 12, "type": "timeseries", "title": "Fenêtre glissante (événements/s) et difficulté exigée",
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 10},
+      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
+      "targets": [
+        {"refId": "A", "expr": "hk_pow_window_events", "legendFormat": "fenêtre 1 s"},
+        {"refId": "B", "expr": "hk_pow_difficulty", "legendFormat": "difficulté (bits)"}
+      ],
+      "fieldConfig": {"defaults": {"unit": "short"}, "overrides": [
+        {"matcher": {"id": "byName", "options": "difficulté (bits)"}, "properties": [{"id": "custom.axisPlacement", "value": "right"}, {"id": "custom.drawStyle", "value": "line"}, {"id": "custom.lineInterpolation", "value": "stepAfter"}]}
+      ]}
     },
     {
-      "id": 11,
-      "type": "timeseries",
-      "title": "Flux : reçu, accepté, lots refusés par cause (/s)",
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 0,
-        "y": 10
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "hk-prometheus"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "sum(rate(hk_logs_received_total[30s]))",
-          "legendFormat": "événements reçus"
-        },
-        {
-          "refId": "B",
-          "expr": "sum(rate(hk_logs_accepted_total[30s]))",
-          "legendFormat": "événements acceptés"
-        },
-        {
-          "refId": "C",
-          "expr": "sum by (cause) (rate(hk_rejections_total[30s])) > 0",
-          "legendFormat": "lots refusés : {{cause}}"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short"
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byRegexp",
-              "options": "lots refusés.*"
-            },
-            "properties": [
-              {
-                "id": "custom.axisPlacement",
-                "value": "right"
-              },
-              {
-                "id": "custom.drawStyle",
-                "value": "bars"
-              },
-              {
-                "id": "custom.fillOpacity",
-                "value": 60
-              }
-            ]
-          }
-        ]
-      }
+      "id": 13, "type": "timeseries", "title": "Contrôles de preuve de travail : acceptés / refusés (/s)",
+      "gridPos": {"h": 8, "w": 8, "x": 0, "y": 18},
+      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
+      "targets": [{"refId": "A", "expr": "sum by (result) (rate(hk_pow_validations_total[30s]))", "legendFormat": "{{result}}"}],
+      "fieldConfig": {"defaults": {"unit": "short", "custom": {"stacking": {"mode": "normal"}, "fillOpacity": 40}}, "overrides": []}
     },
     {
-      "id": 12,
-      "type": "timeseries",
-      "title": "Fenêtre glissante (événements/s) et difficulté exigée",
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 12,
-        "y": 10
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "hk-prometheus"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "hk_pow_window_events",
-          "legendFormat": "fenêtre 1 s"
-        },
-        {
-          "refId": "B",
-          "expr": "hk_pow_difficulty",
-          "legendFormat": "difficulté (bits)"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short"
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "difficulté (bits)"
-            },
-            "properties": [
-              {
-                "id": "custom.axisPlacement",
-                "value": "right"
-              },
-              {
-                "id": "custom.drawStyle",
-                "value": "line"
-              },
-              {
-                "id": "custom.lineInterpolation",
-                "value": "stepAfter"
-              }
-            ]
-          }
-        ]
-      }
+      "id": 14, "type": "timeseries", "title": "Codes HTTP renvoyés sur /ingest/batch (/s)",
+      "gridPos": {"h": 8, "w": 8, "x": 8, "y": 18},
+      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
+      "targets": [{"refId": "A", "expr": "sum by (code) (rate(hk_http_requests_total{route=\"/ingest/batch\"}[30s]))", "legendFormat": "{{code}}"}],
+      "fieldConfig": {"defaults": {"unit": "short", "custom": {"stacking": {"mode": "normal"}, "fillOpacity": 40}}, "overrides": []}
     },
     {
-      "id": 13,
-      "type": "timeseries",
-      "title": "Contrôles de preuve de travail : acceptés / refusés (/s)",
-      "gridPos": {
-        "h": 8,
-        "w": 8,
-        "x": 0,
-        "y": 18
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "hk-prometheus"
-      },
+      "id": 15, "type": "timeseries", "title": "Temps de réponse : API (p50, p99) et sonde extérieure",
+      "gridPos": {"h": 8, "w": 8, "x": 16, "y": 18},
+      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
       "targets": [
-        {
-          "refId": "A",
-          "expr": "sum by (result) (rate(hk_pow_validations_total[30s]))",
-          "legendFormat": "{{result}}"
-        }
+        {"refId": "A", "expr": "histogram_quantile(0.50, sum by (le) (rate(hk_http_request_duration_seconds_bucket{route=\"/ingest/batch\"}[30s])))", "legendFormat": "/ingest/batch p50"},
+        {"refId": "B", "expr": "histogram_quantile(0.99, sum by (le) (rate(hk_http_request_duration_seconds_bucket{route=\"/ingest/batch\"}[30s])))", "legendFormat": "/ingest/batch p99"},
+        {"refId": "C", "expr": "probe_duration_seconds{job=\"probes\",service=\"api\"}", "legendFormat": "sonde /health"}
       ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "custom": {
-            "stacking": {
-              "mode": "normal"
-            },
-            "fillOpacity": 40
-          }
-        },
-        "overrides": []
-      }
+      "fieldConfig": {"defaults": {"unit": "s"}, "overrides": []}
     },
     {
-      "id": 14,
-      "type": "timeseries",
-      "title": "Codes HTTP renvoyés sur /ingest/batch (/s)",
-      "gridPos": {
-        "h": 8,
-        "w": 8,
-        "x": 8,
-        "y": 18
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "hk-prometheus"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "sum by (code) (rate(hk_http_requests_total{route=\"/ingest/batch\"}[30s]))",
-          "legendFormat": "{{code}}"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "custom": {
-            "stacking": {
-              "mode": "normal"
-            },
-            "fillOpacity": 40
-          }
-        },
-        "overrides": []
-      }
+      "id": 16, "type": "timeseries", "title": "CPU de l'API et de la base (vCPU) — limites 1,5 et 1,0",
+      "gridPos": {"h": 8, "w": 8, "x": 0, "y": 26},
+      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
+      "targets": [{"refId": "A", "expr": "sum by (service) (rate(container_cpu_usage_seconds_total{container_label_com_docker_compose_project=~\"hk2026-.+\",service=~\"api|hot\"}[30s]))", "legendFormat": "{{service}}"}],
+      "fieldConfig": {"defaults": {"unit": "none"}, "overrides": []}
     },
     {
-      "id": 15,
-      "type": "timeseries",
-      "title": "Temps de réponse : API (p50, p99) et sonde extérieure",
-      "gridPos": {
-        "h": 8,
-        "w": 8,
-        "x": 16,
-        "y": 18
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "hk-prometheus"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "histogram_quantile(0.50, sum by (le) (rate(hk_http_request_duration_seconds_bucket{route=\"/ingest/batch\"}[30s])))",
-          "legendFormat": "/ingest/batch p50"
-        },
-        {
-          "refId": "B",
-          "expr": "histogram_quantile(0.99, sum by (le) (rate(hk_http_request_duration_seconds_bucket{route=\"/ingest/batch\"}[30s])))",
-          "legendFormat": "/ingest/batch p99"
-        },
-        {
-          "refId": "C",
-          "expr": "probe_duration_seconds{job=\"probes\",service=\"api\"}",
-          "legendFormat": "sonde /health"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "s"
-        },
-        "overrides": []
-      }
+      "id": 17, "type": "timeseries", "title": "Réseau entrant de l'API",
+      "gridPos": {"h": 8, "w": 8, "x": 8, "y": 26},
+      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
+      "targets": [{"refId": "A", "expr": "sum(rate(container_network_receive_bytes_total{container_label_com_docker_compose_project=~\"hk2026-.+\",service=\"api\"}[30s]))", "legendFormat": "entrant"}],
+      "fieldConfig": {"defaults": {"unit": "Bps"}, "overrides": []}
     },
     {
-      "id": 16,
-      "type": "timeseries",
-      "title": "CPU : API (vCPU) et hote (coeurs)",
-      "gridPos": {
-        "h": 8,
-        "w": 8,
-        "x": 0,
-        "y": 26
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "hk-prometheus"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "rate(process_cpu_seconds_total{job=\"api\"}[30s])",
-          "legendFormat": "{{service}}"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "none"
-        },
-        "overrides": []
-      }
-    },
-    {
-      "id": 17,
-      "type": "timeseries",
-      "title": "Reseau entrant de l'hote Docker (octets/s)",
-      "gridPos": {
-        "h": 8,
-        "w": 8,
-        "x": 8,
-        "y": 26
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "hk-prometheus"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "sum(rate(node_network_receive_bytes_total{device=\"eth0\"}[30s]))",
-          "legendFormat": "entrant"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "Bps"
-        },
-        "overrides": []
-      }
-    },
-    {
-      "id": 18,
-      "type": "table",
-      "title": "Expéditeurs les plus refusés pour preuve de travail (15 min, base)",
-      "gridPos": {
-        "h": 8,
-        "w": 8,
-        "x": 16,
-        "y": 26
-      },
-      "datasource": {
-        "type": "grafana-postgresql-datasource",
-        "uid": "hk-hot"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "format": "table",
-          "rawQuery": true,
-          "editorMode": "code",
-          "rawSql": "SELECT sender_pseudo AS expediteur, count(*) AS refus, max(at) AS dernier FROM rejections WHERE cause = 'pow' AND at > now() - interval '15 minutes' GROUP BY sender_pseudo ORDER BY refus DESC LIMIT 10"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {},
-        "overrides": []
-      }
+      "id": 18, "type": "table", "title": "Expéditeurs les plus refusés pour preuve de travail (15 min, base)",
+      "gridPos": {"h": 8, "w": 8, "x": 16, "y": 26},
+      "datasource": {"type": "grafana-postgresql-datasource", "uid": "hk-hot"},
+      "targets": [{"refId": "A", "format": "table", "rawQuery": true, "editorMode": "code",
+        "rawSql": "SELECT sender_pseudo AS expediteur, count(*) AS refus, max(at) AS dernier FROM rejections WHERE cause = 'pow' AND at > now() - interval '15 minutes' GROUP BY sender_pseudo ORDER BY refus DESC LIMIT 10"}],
+      "fieldConfig": {"defaults": {}, "overrides": []}
     }
   ]
 }

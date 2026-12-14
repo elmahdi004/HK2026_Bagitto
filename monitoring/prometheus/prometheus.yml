@@ -40,14 +40,15 @@ scrape_configs:
 
   # la base, lue directement (vérité terrain indépendante des compteurs de l'API)
   - job_name: postgres
-    # Vérité terrain : 15 s suffit pour les fenêtres de 30 s des tableaux de
-    # bord, tout en laissant la base respirer pour le COPY d'ingestion. Le
-    # délai de scrape est large car l'exporteur interroge plusieurs requêtes
-    # lentes (balayage des secrets, taille du hypertable) sur la même collecte.
-    scrape_interval: 15s
-    scrape_timeout: 10s
+    scrape_interval: 5s
     static_configs:
       - targets: ["postgres-exporter:9187"]
+    metric_relabel_configs:
+      # Tuile D : comparer le compteur API (somme sans label) au total lu en base.
+      # Les labels instance/job/server du scraper empechent l'operation binaire
+      # de matcher et la tuile resterait vide ; on les retire.
+      - regex: "instance|job|server"
+        action: labeldrop
 
   # sondes vues de l'extérieur : le service répond-il, et en combien de temps ?
   - job_name: probes

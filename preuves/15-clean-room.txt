@@ -1,0 +1,50 @@
+=== Test en dossier neuf (clean-room) — 2026-12-14 ===
+
+But: prouver que l'archive se démarre sur une machine neuve, sans réseau externe, en moins
+de 5 minutes, avec les images locales et un dossier sans `.env`, sans `tmp/` et sans caches.
+
+Copie de travail (dossier temporaire neuf, hors du dépôt) :
+- contenu copié : `api/`, `db/`, `monitoring/`, `preuves/`, `vendor/`, `docker-compose.yml`,
+  `README.md`, `PREUVES.md`, `.env.example`, `.dockerignore`, `.gitignore`
+- volontairement absents : `.env`, `tmp/`, `.git/`, `__pycache__/`, `.pytest_cache/`,
+  `data/`, `PUBLIC_VALIDATION_REPORT.json`, `PREFLIGHT_REPORT.json`
+- vérification : `Test-Path .env` -> `False`
+
+Commandes exécutées dans ce dossier, sans accès réseau externe :
+
+1) docker compose -p hk2026-cleanroom build --pull=false
+   -> code retour 0, images construites avec les roues locales de `vendor/wheels/`
+   -> durée mesurée : 3 s (couches de base et roues déjà présentes localement)
+
+2) docker compose -p hk2026-cleanroom up -d --pull never
+   -> code retour 0, aucun `pull` d'image
+   -> 12 services au total : 11 en `running` + `storage-init` en `exited 0`
+   -> API `healthy` en 14,3 s (cible : moins de 5 min)
+
+3) GET http://localhost:19443/health
+   {"status":"healthy","dependencies":{"hot":{"status":"healthy"},"n1":{"status":"healthy"},
+    "n2":{"status":"healthy"},"n3":{"status":"healthy"}}}
+
+4) GET http://localhost:19443/storage/status
+   n1/n2/n3 `healthy`, `object_count=0`, `size_bytes=0`
+   n2 et n3 : `object_lock_mode=COMPLIANCE`, rétention 365 jours
+   -> volumes neufs, aucun objet repris de l'installation de développement
+
+5) GET http://localhost:19443/integrity/status
+   `chain={"custody":true,"audit":true,"length":0}`, `incidents={"open":0,...}`,
+   `last_verification_age_seconds=4.43`, `nodes={"n1":true,"n2":true,"n3":true}`
+   -> les deux chaînes sont valides sur une base vide et le vérificateur tourne déjà.
+
+6) GET http://localhost:19300/api/health
+   {"database":"ok","version":"12.1.0"}
+   -> Grafana démarre sans configuration manuelle.
+
+7) docker compose -p hk2026-cleanroom logs storage-init
+   -> `n1: bucket logs versioning Enabled`
+   -> `n2: bucket logs Object Lock COMPLIANCE (365, 'Days')`
+   -> `n3: bucket logs Object Lock COMPLIANCE (365, 'Days')`
+   -> `stockages prêts`
+
+Conclusion : l'archive se démarre hors ligne dans un dossier neuf, sans `.env` ni fichier
+temporaire, avec 12 services, une API `healthy` en 14,3 s et des volumes vierges. Le test
+respecte la cible de moins de 5 minutes.

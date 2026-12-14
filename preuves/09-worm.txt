@@ -1,0 +1,7 @@
+﻿{"step": "put_v1", "version": "03723e7a-ba15-4cf0-8a10-0fd65d022036", "retention": "COMPLIANCE", "until": "2026-12-15 17:07:40.982000+00:00"}
+{"step": "put_v2", "allowed": true, "version": "1aa0fa65-d9ad-4cd4-849d-95dd83d42efe"}
+{"step": "delete_locked_v1", "refused": true, "error": "S3Error", "message": "S3 operation failed; code: InvalidRequest, message: Object is WORM protected and cannot be overwritten, resource: /wormtest/proof/b2d4453b-a65f-4ba4-8249-3e77c9"}
+{"step": "delete_current", "allowed": true, "semantics": "delete marker; locked versions remain"}
+{"step": "read_locked_v1", "exists": true, "bytes": 19, "same": true}
+{"step": "suspend_versioning", "refused": true, "message": "S3 operation failed; code: InvalidBucketState, message: An Object Lock configuration is present on this bucket, versioning cannot be suspended., resource: /worm"}
+{"result": "PASS"}

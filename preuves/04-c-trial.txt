@@ -1,0 +1,14 @@
+﻿BATCH 259b33e0-f912-48b2-b87f-2f3c5e66a3a2 expected=4c25fcc4597d6c939bd4c9e1ee76adfdd638ec06f52b90d775d2b9c050fc4d8d size=453853 status=valid
+BASELINE n1 sha=4c25fcc4597d6c939bd4c9e1ee76adfdd638ec06f52b90d775d2b9c050fc4d8d size=453853
+BASELINE n2 sha=4c25fcc4597d6c939bd4c9e1ee76adfdd638ec06f52b90d775d2b9c050fc4d8d size=453853
+BASELINE n3 sha=4c25fcc4597d6c939bd4c9e1ee76adfdd638ec06f52b90d775d2b9c050fc4d8d size=453853
+CORRUPTED n1 sha=9fcd36f26be772986b648440ebe812b30cfc4cf36472cfe4f8947c1bc9c3867a size=453853 fake_metadata_sha=9fcd36f26be772986b648440ebe812b30cfc4cf36472cfe4f8947c1bc9c3867a
+INCIDENT_OPEN id=359 detected_at=2026-12-14T17:07:14.074360+00:00 found=9fcd36f26be772986b648440ebe812b30cfc4cf36472cfe4f8947c1bc9c3867a at t+12.96s custody_status=valid
+INCIDENT_CLOSED id=359 resolved_at=2026-12-14T17:07:14.081133+00:00 at t+13.19s custody_status=restored
+AFTER sha n1=4c25fcc4597d6c939bd4c9e1ee76adfdd638ec06f52b90d775d2b9c050fc4d8d n2=4c25fcc4597d6c939bd4c9e1ee76adfdd638ec06f52b90d775d2b9c050fc4d8d expected=4c25fcc4597d6c939bd4c9e1ee76adfdd638ec06f52b90d775d2b9c050fc4d8d
+AFTER byte_identical=True sha_matches_custody=True
+AFTER custody_status=restored etag=9f1291396ddeaef9f9ad4f7528009472
+INCIDENT_ROWS [["359", "restored", "2026-12-14 17:07:14.074360+00:00", "2026-12-14 17:07:14.081133+00:00", "4c25fcc4597d6c939bd4c9e1ee76adfdd638ec06f52b90d775d2b9c050fc4d8d", "9fcd36f26be772986b648440ebe812b30cfc4cf36472cfe4f8947c1bc9c3867a"]]
+AUDIT_ROWS [["379", "integrity_incident", "detected", "2026-12-14 17:07:14.090826+00:00", "None", "9fcd36f26be772986b648440ebe812b30cfc4cf36472cfe4f8947c1bc9c3867a"], ["380", "restore", "success", "2026-12-14 17:07:14.098175+00:00", "n2", "None"]]
+CHECKS {"audit_detected": true, "audit_restored": true, "incident_closed": true, "incident_open_under_15s": true, "n1_byte_identical_to_n2": true, "n1_sha_matches_custody": true, "repaired_automatically": true}
+RESULT PASS

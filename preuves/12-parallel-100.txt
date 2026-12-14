@@ -1,0 +1,39 @@
+﻿=== charge parallele (100 lots, 25 000 ev/s offverts) ===
+{
+  "tool": "load_fresh",
+  "url": "http://localhost:19443/ingest/batch",
+  "target_events_per_second": 25000,
+  "achieved_events_per_second": 7515.5,
+  "batch_size": 500,
+  "batches_prepared": 100,
+  "preparation_seconds": 2.2,
+  "duration_seconds": 6.653,
+  "status_counts": {
+    "202": 100
+  },
+  "client_latency_ms": {
+    "p50": 1884.58,
+    "p95": 2301.76,
+    "p99": 2430.83,
+    "max": 2430.83
+  },
+  "note": "created_at stamped at send time; logs/hash/signature/PoW are generator output"
+}
+=== chaine de garde (SQL) ===
+ links | genesis_links | distinct_previous | distinct_current | dangling_links 
+-------+---------------+-------------------+------------------+----------------
+  1979 |             1 |              1979 |             1979 |              0
+(1 row)
+
+ genesis_links 
+---------------
+             1
+(1 row)
+
+ custody_rows | valid_rows 
+--------------+------------
+         1979 |       1979
+(1 row)
+
+=== hk_chain_valid ===
+[{"metric":{"__name__":"hk_chain_valid","chain":"custody","instance":"api:8080","job":"api"},"value":[1797268164.286,"1"]},{"metric":{"__name__":"hk_chain_valid","chain":"audit","instance":"api:8080","job":"api"},"value":[1797268164.286,"1"]}]

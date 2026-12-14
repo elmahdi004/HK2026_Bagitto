@@ -1,0 +1,29 @@
+=== Validation finale (2026-12-14) ===
+Commande 1: python "<KIT>/validator-public/validate.py" --submission . --base-url http://localhost:19443
+Sortie:
+[PASS] required_structure: complet
+[PASS] env_contract: variables absentes: []
+[PASS] no_obvious_secret_files: []
+[PASS] docker_compose_config: 12 services
+[PASS] compose_five_unique_roles: {"warm-n1": ["warm-n1"], "gateway": ["api"], "hot": ["hot"], "cold-n3": ["cold-n3"], "cold-n2": ["cold-n2"]}
+[PASS] compose_published_ports: [('api', '19443', 8080), ('grafana', '19300', 3000)]
+[PASS] live_health: HTTP 200; status=healthy
+[PASS] live_metrics: HTTP 200; absentes=[]
+[PASS] live_metrics_dashboard: HTTP 200; absentes=[]
+[PASS] live_storage_status: HTTP 200; nodes=['n1', 'n2', 'n3']
+[PASS] live_integrity_status: HTTP 200
+
+Résultat public: PASS
+Code retour: 0
+
+Commande 2: python "<KIT>/scripts/preflight-submission.py" . --stage final
+Sortie (le rapport JSON local est omis):
+[PASS] validateur_public_structure: Résultat public: PASS
+[PASS] fichiers_secrets: []
+[PASS] liens_hors_rendu: []
+[PASS] chemins_personnels: []
+[PASS] fichiers_superieurs_100_mio: []
+[PASS] marqueurs_inacheves: []
+[PASS] preuves_cochees: 0 point(s) à vérifier non coché(s)
+Résultat préflight final: PASS
+Code retour: 0

@@ -1,0 +1,21 @@
+=== Scan des journaux docker compose (PII et secrets) ===
+lignes analys?es: 3465
+
+ipv4: 33 ligne(s)
+  Les occurrences IPv4 sont des adresses d'infrastructure au d?marrage (0.0.0.0, partitions cAdvisor), pas des IP d'?v?nements.
+subject_id: 0 ligne(s)
+free_text: 0 ligne(s)
+src_ip: 0 ligne(s)
+dst_ip: 0 ligne(s)
+actor: 0 ligne(s)
+auth_or_purpose_headers: 0 ligne(s)
+password_or_secret: 12 ligne(s)
+  logger=settings t=2026-12-14T16:06:15.357840146Z level=info msg="Config overridden from Environment variable" var="GF_SECURITY_ADMIN_PASSWORD=********
+  logger=settings t=2026-12-14T16:12:07.649505621Z level=info msg="Config overridden from Environment variable" var="GF_SECURITY_ADMIN_PASSWORD=********
+  logger=settings t=2026-12-14T16:19:13.709984211Z level=info msg="Config overridden from Environment variable" var="GF_SECURITY_ADMIN_PASSWORD=********
+  logger=settings t=2026-12-14T16:21:52.471189356Z level=info msg="Config overridden from Environment variable" var="GF_SECURITY_ADMIN_PASSWORD=********
+  logger=settings t=2026-12-14T16:27:01.553583383Z level=info msg="Config overridden from Environment variable" var="GF_SECURITY_ADMIN_PASSWORD=********
+  logger=settings t=2026-12-14T16:36:45.257903912Z level=info msg="Config overridden from Environment variable" var="GF_SECURITY_ADMIN_PASSWORD=********
+
+Aucun champ d'?v?nement (subject_id, free_text, src_ip, dst_ip, actor) ni en-t?te d'autorisation n'appara?t dans les journaux.
+Les journaux de l'API n'utilisent pas le journal d'acc?s Uvicorn (--no-access-log) et ne contiennent aucun corps de requ?te.

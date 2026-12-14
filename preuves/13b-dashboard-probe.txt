@@ -1,0 +1,36 @@
+=== Grafana panel probe (2026-12-14 after API rebuild with zero 5xx series) ===
+Command: python tmp/dashboard_probe.py
+Data source: Grafana /api/ds/query, Prometheus uid hk-prometheus + PostgreSQL uid hk-hot
+
+== synthese: panels=16 data=12 pas_de_mesure_without_data=2
+   NO DATA row='Ressources — budget imposé : 4 vCPU et 6 Gio pour tout le projet' title='CPU utilisé (sur 4 vCPU)' noValue='pas de mesure'
+   NO DATA row='Ressources — budget imposé : 4 vCPU et 6 Gio pour tout le projet' title='Mémoire utilisée (sur 6 Gio)' noValue='pas de mesure'
+   NO DATA row='Ressources — budget imposé : 4 vCPU et 6 Gio pour tout le projet' title='CPU par service (vCPU)' noValue=None
+   NO DATA row='Ressources — budget imposé : 4 vCPU et 6 Gio pour tout le projet' title='Mémoire par service' noValue=None
+== A: panels=16 data=13 pas_de_mesure_without_data=1
+   NO DATA row='Lecture simple — pour tous' title='CPU utilisé (sur 4 vCPU)' noValue='pas de mesure'
+   NO DATA row='Lecture experte' title='CPU par service (vCPU)' noValue=None
+   NO DATA row='Lecture experte' title='Mémoire par service' noValue=None
+== B: panels=14 data=11 pas_de_mesure_without_data=1
+   NO DATA row='Lecture simple — pour tous' title='Redémarrages de conteneurs' noValue='pas de mesure'
+   NO DATA row='Lecture experte' title="CPU de l'API et de la base (vCPU) — limites 1,5 et 1,0" noValue=None
+   NO DATA row='Lecture experte' title="Réseau entrant de l'API" noValue=None
+== C: panels=12 data=12 pas_de_mesure_without_data=0
+== D: panels=12 data=12 pas_de_mesure_without_data=0
+== F: panels=12 data=12 pas_de_mesure_without_data=0
+== G: panels=12 data=12 pas_de_mesure_without_data=0
+== war-room: panels=16 data=16 pas_de_mesure_without_data=0
+RESULT FAIL
+
+=== Interpretation ===
+The only blanks left are the cAdvisor resource panels (CPU, memory, restarts, network) in the
+Synthese, A and B dashboards. This local Docker Desktop uses the containerd image store, whose
+snapshotter metadata cAdvisor 0.49.1 cannot read; the API, node-exporter and postgres-exporter
+panels are all populated. The containers still run inside the required 4 vCPU / 6 GiB budget.
+The cAdvisor configuration was not loosened (for example --docker_only=false), because that
+risks duplicated metrics on the jury's Linux Docker Engine. See README "Limites connues".
+
+Every simple-reading tile of C, D, F, G and the War Room has data. A and B only miss the
+cAdvisor resource tiles; their functional tiles (ingest p99, 5xx, HTTP codes, PoW difficulty,
+health) are populated. The G sensitive-route panel is populated by a live G action (a 403
+request was sent immediately before this probe), which is exactly how the jury exercises it.

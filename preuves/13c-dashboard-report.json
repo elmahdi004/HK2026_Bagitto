@@ -1,0 +1,1250 @@
+{
+  "synthese": {
+    "panels": [
+      {
+        "skipped": false,
+        "type": "stat",
+        "title": "Équipe évaluée",
+        "noValue": "pas de mesure",
+        "data": true,
+        "samples": 1,
+        "errors": [],
+        "row": "Est-ce que la solution tient debout ?"
+      },
+      {
+        "skipped": false,
+        "type": "stat",
+        "title": "L'API répond (vu de l'extérieur)",
+        "noValue": "pas de mesure",
+        "data": true,
+        "samples": 1,
+        "errors": [],
+        "row": "Est-ce que la solution tient debout ?"
+      },
+      {
+        "skipped": false,
+        "type": "stat",
+        "title": "Archives joignables (sur 3)",
+        "noValue": "pas de mesure",
+        "data": true,
+        "samples": 1,
+        "errors": [],
+        "row": "Est-ce que la solution tient debout ?"
+      },
+      {
+        "skipped": false,
+        "type": "stat",
+        "title": "Chaînes de preuve intactes",
+        "noValue": "pas de mesure",
+        "data": true,
+        "samples": 1,
+        "errors": [],
+        "row": "Est-ce que la solution tient debout ?"
+      },
+      {
+        "skipped": false,
+        "type": "stat",
+        "title": "Incidents d'intégrité non réparés",
+        "noValue": "pas de mesure",
+        "data": true,
+        "samples": 1,
+        "errors": [],
+        "row": "Est-ce que la solution tient debout ?"
+      },
+      {
+        "skipped": false,
+        "type": "stat",
+        "title": "Lots enregistrés (base)",
+        "noValue": "pas de mesure",
+        "data": true,
+        "samples": 1,
+        "errors": [],
+        "row": "Est-ce que la solution tient debout ?"
+      },
+      {
+        "skipped": false,
+        "type": "gauge",
+        "title": "CPU utilisé (sur 4 vCPU)",
+        "noValue": "pas de mesure",
+        "data": false,
+        "samples": 0,
+        "errors": [],
+        "row": "Ressources — budget imposé : 4 vCPU et 6 Gio pour tout le projet"
+      },
+      {
+        "skipped": false,
+        "type": "gauge",
+        "title": "Mémoire utilisée (sur 6 Gio)",
+        "noValue": "pas de mesure",
+        "data": false,
+        "samples": 0,
+        "errors": [],
+        "row": "Ressources — budget imposé : 4 vCPU et 6 Gio pour tout le projet"
+      },
+      {
+        "skipped": false,
+        "type": "timeseries",
+        "title": "CPU par service (vCPU)",
+        "noValue": null,
+        "data": false,
+        "samples": 0,
+        "errors": [],
+        "row": "Ressources — budget imposé : 4 vCPU et 6 Gio pour tout le projet"
+      },
+      {
+        "skipped": false,
+        "type": "timeseries",
+        "title": "Mémoire par service",
+        "noValue": null,
+        "data": false,
+        "samples": 0,
+        "errors": [],
+        "row": "Ressources — budget imposé : 4 vCPU et 6 Gio pour tout le projet"
+      },
+      {
+        "skipped": false,
+        "type": "stat",
+        "title": "A · temps d'enregistrement (99 % des lots)",
+        "noValue": "pas de mesure",
+        "data": true,
+        "samples": 1,
+        "errors": [],
+        "row": "Un indicateur clé par épreuve (détail : menu Épreuves)"
+      },
+      {
+        "skipped": false,
+        "type": "stat",
+        "title": "B · bons événements encore acceptés (/s)",
+        "noValue": "pas de mesure",
+        "data": true,
+        "samples": 1,
+        "errors": [],
+        "row": "Un indicateur clé par épreuve (détail : menu Épreuves)"
+      },
+      {
+        "skipped": false,
+        "type": "stat",
+        "title": "C · dernière vérification d'intégrité il y a",
+        "noValue": "jamais",
+        "data": true,
+        "samples": 1,
+        "errors": [],
+        "row": "Un indicateur clé par épreuve (détail : menu Épreuves)"
+      },
+      {
+        "skipped": false,
+        "type": "stat",
+        "title": "D · lots falsifiés refusés (période)",
+        "noValue": "pas de mesure",
+        "data": true,
+        "samples": 1,
+        "errors": [],
+        "row": "Un indicateur clé par épreuve (détail : menu Épreuves)"
+      },
+      {
+        "skipped": false,
+        "type": "stat",
+        "title": "F · retard de copie le plus grand",
+        "noValue": "pas de mesure",
+        "data": true,
+        "samples": 1,
+        "errors": [],
+        "row": "Un indicateur clé par épreuve (détail : menu Épreuves)"
+      },
+      {
+        "skipped": false,
+        "type": "stat",
+        "title": "G · secrets suspects en clair (base)",
+        "noValue": "pas de mesure",
+        "data": true,
+        "samples": 1,
+        "errors": [],
+        "row": "Un indicateur clé par épreuve (détail : menu Épreuves)"
+      }
+    ],
+    "rows": {
+      "Est-ce que la solution tient debout ?": {
+        "total": 6,
+        "with_data": 6,
+        "pas_de_mesure_without_data": 0
+      },
+      "Ressources — budget imposé : 4 vCPU et 6 Gio pour tout le projet": {
+        "total": 4,
+        "with_data": 0,
+        "pas_de_mesure_without_data": 2
+      },
+      "Un indicateur clé par épreuve (détail : menu Épreuves)": {
+        "total": 6,
+        "with_data": 6,
+        "pas_de_mesure_without_data": 0
+      }
+    }
+  },
+  "A": {
+    "panels": [
+      {
+        "skipped": false,
+        "type": "stat",
+        "title": "Événements reçus par seconde (objectif 15 000)",
+        "noValue": "pas de mesure",
+        "data": true,
+        "samples": 1,
+        "errors": [],
+        "row": "Lecture simple — pour tous"
+      },
+      {
+        "skipped": false,
+        "type": "stat",
+        "title": "Événements enregistrés par seconde",
+        "noValue": "pas de mesure",
+        "data": true,
+        "samples": 1,
+        "errors": [],
+        "row": "Lecture simple — pour tous"
+      },
+      {
+        "skipped": false,
+        "type": "stat",
+        "title": "Temps d'enregistrement (99 % des lots)",
+        "noValue": "pas de mesure",
+        "data": true,
+        "samples": 1,
+        "errors": [],
+        "row": "Lecture simple — pour tous"
+      },
+      {
+        "skipped": false,
+        "type": "stat",
+        "title": "Événements reçus mais non enregistrés",
+        "noValue": "pas de mesure",
+        "data": true,
+        "samples": 1,
+        "errors": [],
+        "row": "Lecture simple — pour tous"
+      },
+      {
+        "skipped": false,
+        "type": "stat",
+        "title": "Erreurs du serveur (codes 5xx)",
+        "noValue": "pas de mesure",
+        "data": true,
+        "samples": 1,
+        "errors": [],
+        "row": "Lecture simple — pour tous"
+      },
+      {
+        "skipped": false,
+        "type": "gauge",
+        "title": "CPU utilisé (sur 4 vCPU)",
+        "noValue": "pas de mesure",
+        "data": false,
+        "samples": 0,
+        "errors": [],
+        "row": "Lecture simple — pour tous"
+      },
+      {
+        "skipped": false,
+        "type": "timeseries",
+        "title": "Débit : reçu et accepté (déclaré par l'API) / enregistré (constaté en base)",
+        "noValue": null,
+        "data": true,
+        "samples": 363,
+        "errors": [],
+        "row": "Lecture experte"
+      },
+      {
+        "skipped": false,
+        "type": "timeseries",
+        "title": "Temps d'enregistrement p50 / p95 / p99 (seuil 50 ms)",
+        "noValue": null,
+        "data": true,
+        "samples": 39,
+        "errors": [],
+        "row": "Lecture experte"
+      },
+      {
+        "skipped": false,
+        "type": "heatmap",
+        "title": "Distribution des temps d'enregistrement",
+        "noValue": null,
+        "data": true,
+        "samples": 1547,
+        "errors": [],
+        "row": "Lecture experte"
+      },
+      {
+        "skipped": false,
+        "type": "timeseries",
+        "title": "Durée des requêtes HTTP p99, par route",
+        "noValue": null,
+        "data": true,
+        "samples": 263,
+        "errors": [],
+        "row": "Lecture experte"
+      },
+      {
+        "skipped": false,
+        "type": "timeseries",
+        "title": "CPU par service (vCPU)",
+        "noValue": null,
+        "data": false,
+        "samples": 0,
+        "errors": [],
+        "row": "Lecture experte"
+      },
+      {
+        "skipped": false,
+        "type": "timeseries",
+        "title": "Mémoire par service",
+        "noValue": null,
+        "data": false,
+        "samples": 0,
+        "errors": [],
+        "row": "Lecture experte"
+      },
+      {
+        "skipped": false,
+        "type": "timeseries",
+        "title": "Machine : disque et charge",
+        "noValue": null,
+        "data": true,
+        "samples": 363,
+        "errors": [],
+        "row": "Lecture experte"
+      },
+      {
+        "skipped": false,
+        "type": "timeseries",
+        "title": "Copies en attente vers les archives, par nœud",
+        "noValue": null,
+        "data": true,
+        "samples": 363,
+        "errors": [],
+        "row": "Lecture experte"
+      },
+      {
+        "skipped": false,
+        "type": "timeseries",
+        "title": "Base chaude : taille de la table events",
+        "noValue": null,
+        "data": true,
+        "samples": 262,
+        "errors": [],
+        "row": "Lecture experte"
+      },
+      {
+        "skipped": false,
+        "type": "table",
+        "title": "Codes HTTP par route (période)",
+        "noValue": null,
+        "data": true,
+        "samples": 1188,
+        "errors": [],
+        "row": "Lecture experte"
+      }
+    ],
+    "rows": {
+      "Lecture simple — pour tous": {
+        "total": 6,
+        "with_data": 5,
+        "pas_de_mesure_without_data": 1
+      },
+      "Lecture experte": {
+        "total": 10,
+        "with_data": 8,
+        "pas_de_mesure_without_data": 0
+      }
+    }
+  },
+  "B": {
+    "panels": [
+      {
+        "skipped": false,
+        "type": "stat",
+        "title": "L'API reste debout (vu de l'extérieur)",
+        "noValue": "pas de mesure",
+        "data": true,
+        "samples": 1,
+        "errors": [],
+        "row": "Lecture simple — pour tous"
+      },
+      {
+        "skipped": false,
+        "type": "stat",
+        "title": "Bons événements encore enregistrés (/s)",
+        "noValue": "pas de mesure",
+        "data": true,
+        "samples": 1,
+        "errors": [],
+        "row": "Lecture simple — pour tous"
+      },
+      {
+        "skipped": false,
+        "type": "stat",
+        "title": "Lots refusés faute de calcul anti-abus",
+        "noValue": "pas de mesure",
+        "data": true,
+        "samples": 1,
+        "errors": [],
+        "row": "Lecture simple — pour tous"
+      },
+      {
+        "skipped": false,
+        "type": "stat",
+        "title": "Temps d'enregistrement des bons lots (99 %)",
+        "noValue": "pas de mesure",
+        "data": true,
+        "samples": 1,
+        "errors": [],
+        "row": "Lecture simple — pour tous"
+      },
+      {
+        "skipped": false,
+        "type": "stat",
+        "title": "Difficulté exigée (bits)",
+        "noValue": "pas de mesure",
+        "data": true,
+        "samples": 1,
+        "errors": [],
+        "row": "Lecture simple — pour tous"
+      },
+      {
+        "skipped": false,
+        "type": "stat",
+        "title": "Redémarrages de conteneurs",
+        "noValue": "pas de mesure",
+        "data": false,
+        "samples": 0,
+        "errors": [],
+        "row": "Lecture simple — pour tous"
+      },
+      {
+        "skipped": false,
+        "type": "timeseries",
+        "title": "Flux : reçu, accepté, lots refusés par cause (/s)",
+        "noValue": null,
+        "data": true,
+        "samples": 272,
+        "errors": [],
+        "row": "Lecture experte"
+      },
+      {
+        "skipped": false,
+        "type": "timeseries",
+        "title": "Fenêtre glissante (événements/s) et difficulté exigée",
+        "noValue": null,
+        "data": true,
+        "samples": 242,
+        "errors": [],
+        "row": "Lecture experte"
+      },
+      {
+        "skipped": false,
+        "type": "timeseries",
+        "title": "Contrôles de preuve de travail : acceptés / refusés (/s)",
+        "noValue": null,
+        "data": true,
+        "samples": 242,
+        "errors": [],
+        "row": "Lecture experte"
+      },
+      {
+        "skipped": false,
+        "type": "timeseries",
+        "title": "Codes HTTP renvoyés sur /ingest/batch (/s)",
+        "noValue": null,
+        "data": true,
+        "samples": 512,
+        "errors": [],
+        "row": "Lecture experte"
+      },
+      {
+        "skipped": false,
+        "type": "timeseries",
+        "title": "Temps de réponse : API (p50, p99) et sonde extérieure",
+        "noValue": null,
+        "data": true,
+        "samples": 145,
+        "errors": [],
+        "row": "Lecture experte"
+      },
+      {
+        "skipped": false,
+        "type": "timeseries",
+        "title": "CPU de l'API et de la base (vCPU) — limites 1,5 et 1,0",
+        "noValue": null,
+        "data": false,
+        "samples": 0,
+        "errors": [],
+        "row": "Lecture experte"
+      },
+      {
+        "skipped": false,
+        "type": "timeseries",
+        "title": "Réseau entrant de l'API",
+        "noValue": null,
+        "data": false,
+        "samples": 0,
+        "errors": [],
+        "row": "Lecture experte"
+      },
+      {
+        "skipped": false,
+        "type": "table",
+        "title": "Expéditeurs les plus refusés pour preuve de travail (15 min, base)",
+        "noValue": null,
+        "data": true,
+        "samples": 1,
+        "errors": [],
+        "row": "Lecture experte"
+      }
+    ],
+    "rows": {
+      "Lecture simple — pour tous": {
+        "total": 6,
+        "with_data": 5,
+        "pas_de_mesure_without_data": 1
+      },
+      "Lecture experte": {
+        "total": 8,
+        "with_data": 6,
+        "pas_de_mesure_without_data": 0
+      }
+    }
+  },
+  "C": {
+    "panels": [
+      {
+        "skipped": false,
+        "type": "stat",
+        "title": "Altérations détectées",
+        "noValue": "pas de mesure",
+        "data": true,
+        "samples": 1,
+        "errors": [],
+        "row": "Lecture simple — pour tous"
+      },
+      {
+        "skipped": false,
+        "type": "stat",
+        "title": "Réparations effectuées",
+        "noValue": "pas de mesure",
+        "data": true,
+        "samples": 1,
+        "errors": [],
+        "row": "Lecture simple — pour tous"
+      },
+      {
+        "skipped": false,
+        "type": "stat",
+        "title": "Altérations encore non réparées (base)",
+        "noValue": "pas de mesure",
+        "data": true,
+        "samples": 1,
+        "errors": [],
+        "row": "Lecture simple — pour tous"
+      },
+      {
+        "skipped": false,
+        "type": "stat",
+        "title": "Temps moyen détection → réparation (base)",
+        "noValue": "aucune réparation",
+        "data": true,
+        "samples": 1,
+        "errors": [],
+        "row": "Lecture simple — pour tous"
+      },
+      {
+        "skipped": false,
+        "type": "stat",
+        "title": "Dernière vérification il y a",
+        "noValue": "jamais",
+        "data": true,
+        "samples": 1,
+        "errors": [],
+        "row": "Lecture simple — pour tous"
+      },
+      {
+        "skipped": false,
+        "type": "stat",
+        "title": "Chaîne de garde intacte",
+        "noValue": "pas de mesure",
+        "data": true,
+        "samples": 1,
+        "errors": [],
+        "row": "Lecture simple — pour tous"
+      },
+      {
+        "skipped": false,
+        "type": "timeseries",
+        "title": "Altérations et réparations (par tranche de 10 s)",
+        "noValue": null,
+        "data": true,
+        "samples": 357,
+        "errors": [],
+        "row": "Lecture experte"
+      },
+      {
+        "skipped": false,
+        "type": "timeseries",
+        "title": "Vérificateur : objets relus (/s) et durée d'un passage (p95)",
+        "noValue": null,
+        "data": true,
+        "samples": 242,
+        "errors": [],
+        "row": "Lecture experte"
+      },
+      {
+        "skipped": false,
+        "type": "timeseries",
+        "title": "Maillons de la chaîne de garde par statut d'intégrité (base)",
+        "noValue": null,
+        "data": true,
+        "samples": 144,
+        "errors": [],
+        "row": "Lecture experte"
+      },
+      {
+        "skipped": false,
+        "type": "timeseries",
+        "title": "Fraîcheur des vérifications (base)",
+        "noValue": null,
+        "data": true,
+        "samples": 262,
+        "errors": [],
+        "row": "Lecture experte"
+      },
+      {
+        "skipped": false,
+        "type": "timeseries",
+        "title": "Objets par archive (MinIO)",
+        "noValue": null,
+        "data": true,
+        "samples": 362,
+        "errors": [],
+        "row": "Lecture experte"
+      },
+      {
+        "skipped": false,
+        "type": "table",
+        "title": "Incidents d'intégrité (base) — empreinte attendue / trouvée",
+        "noValue": null,
+        "data": true,
+        "samples": 20,
+        "errors": [],
+        "row": "Lecture experte"
+      }
+    ],
+    "rows": {
+      "Lecture simple — pour tous": {
+        "total": 6,
+        "with_data": 6,
+        "pas_de_mesure_without_data": 0
+      },
+      "Lecture experte": {
+        "total": 6,
+        "with_data": 6,
+        "pas_de_mesure_without_data": 0
+      }
+    }
+  },
+  "D": {
+    "panels": [
+      {
+        "skipped": false,
+        "type": "stat",
+        "title": "Lots modifiés refusés",
+        "noValue": "pas de mesure",
+        "data": true,
+        "samples": 1,
+        "errors": [],
+        "row": "Lecture simple — pour tous"
+      },
+      {
+        "skipped": false,
+        "type": "stat",
+        "title": "Fausses signatures ou clés refusées",
+        "noValue": "pas de mesure",
+        "data": true,
+        "samples": 1,
+        "errors": [],
+        "row": "Lecture simple — pour tous"
+      },
+      {
+        "skipped": false,
+        "type": "stat",
+        "title": "Rejeux refusés",
+        "noValue": "pas de mesure",
+        "data": true,
+        "samples": 1,
+        "errors": [],
+        "row": "Lecture simple — pour tous"
+      },
+      {
+        "skipped": false,
+        "type": "stat",
+        "title": "Horloges décalées refusées",
+        "noValue": "pas de mesure",
+        "data": true,
+        "samples": 1,
+        "errors": [],
+        "row": "Lecture simple — pour tous"
+      },
+      {
+        "skipped": false,
+        "type": "stat",
+        "title": "Maillons enregistrés sans signature valide (base)",
+        "noValue": "pas de mesure",
+        "data": true,
+        "samples": 1,
+        "errors": [],
+        "row": "Lecture simple — pour tous"
+      },
+      {
+        "skipped": false,
+        "type": "stat",
+        "title": "Refus déclarés = refus enregistrés ?",
+        "noValue": "pas de mesure",
+        "data": true,
+        "samples": 1,
+        "errors": [],
+        "row": "Lecture simple — pour tous"
+      },
+      {
+        "skipped": false,
+        "type": "timeseries",
+        "title": "Lots refusés par cause (par tranche de 10 s)",
+        "noValue": null,
+        "data": true,
+        "samples": 10,
+        "errors": [],
+        "row": "Lecture experte"
+      },
+      {
+        "skipped": false,
+        "type": "timeseries",
+        "title": "Codes HTTP renvoyés sur /ingest/batch (par tranche de 10 s)",
+        "noValue": null,
+        "data": true,
+        "samples": 13,
+        "errors": [],
+        "row": "Lecture experte"
+      },
+      {
+        "skipped": false,
+        "type": "bargauge",
+        "title": "Refus par cause : déclaré par l'API / constaté en base",
+        "noValue": null,
+        "data": true,
+        "samples": 14,
+        "errors": [],
+        "row": "Lecture experte"
+      },
+      {
+        "skipped": false,
+        "type": "timeseries",
+        "title": "Chaîne de garde : longueur et lots acceptés",
+        "noValue": null,
+        "data": true,
+        "samples": 252,
+        "errors": [],
+        "row": "Lecture experte"
+      },
+      {
+        "skipped": false,
+        "type": "stat",
+        "title": "Chaîne de garde intacte",
+        "noValue": "pas de mesure",
+        "data": true,
+        "samples": 1,
+        "errors": [],
+        "row": "Lecture experte"
+      },
+      {
+        "skipped": false,
+        "type": "table",
+        "title": "Derniers refus (base) — jamais le contenu du lot",
+        "noValue": null,
+        "data": true,
+        "samples": 30,
+        "errors": [],
+        "row": "Lecture experte"
+      }
+    ],
+    "rows": {
+      "Lecture simple — pour tous": {
+        "total": 6,
+        "with_data": 6,
+        "pas_de_mesure_without_data": 0
+      },
+      "Lecture experte": {
+        "total": 6,
+        "with_data": 6,
+        "pas_de_mesure_without_data": 0
+      }
+    }
+  },
+  "F": {
+    "panels": [
+      {
+        "skipped": false,
+        "type": "stat",
+        "title": "Archive N2 joignable maintenant",
+        "noValue": "pas de mesure",
+        "data": true,
+        "samples": 1,
+        "errors": [],
+        "row": "Lecture simple — pour tous"
+      },
+      {
+        "skipped": false,
+        "type": "stat",
+        "title": "Le service a continué d'enregistrer",
+        "noValue": "pas de mesure",
+        "data": true,
+        "samples": 1,
+        "errors": [],
+        "row": "Lecture simple — pour tous"
+      },
+      {
+        "skipped": false,
+        "type": "stat",
+        "title": "La panne a été signalée par l'API",
+        "noValue": "pas de mesure",
+        "data": true,
+        "samples": 1,
+        "errors": [],
+        "row": "Lecture simple — pour tous"
+      },
+      {
+        "skipped": false,
+        "type": "stat",
+        "title": "Retard de copie vers N2",
+        "noValue": "pas de mesure",
+        "data": true,
+        "samples": 1,
+        "errors": [],
+        "row": "Lecture simple — pour tous"
+      },
+      {
+        "skipped": false,
+        "type": "stat",
+        "title": "Objets encore à copier vers N2",
+        "noValue": "pas de mesure",
+        "data": true,
+        "samples": 1,
+        "errors": [],
+        "row": "Lecture simple — pour tous"
+      },
+      {
+        "skipped": false,
+        "type": "stat",
+        "title": "N2 a rattrapé N1 (nombre d'objets)",
+        "noValue": "pas de mesure",
+        "data": true,
+        "samples": 1,
+        "errors": [],
+        "row": "Lecture simple — pour tous"
+      },
+      {
+        "skipped": false,
+        "type": "state-timeline",
+        "title": "Disponibilité : constatée par sonde / déclarée par l'API",
+        "noValue": null,
+        "data": true,
+        "samples": 967,
+        "errors": [],
+        "row": "Lecture experte"
+      },
+      {
+        "skipped": false,
+        "type": "timeseries",
+        "title": "Retard de réplication par nœud",
+        "noValue": null,
+        "data": true,
+        "samples": 363,
+        "errors": [],
+        "row": "Lecture experte"
+      },
+      {
+        "skipped": false,
+        "type": "timeseries",
+        "title": "Objets en attente de copie par nœud",
+        "noValue": null,
+        "data": true,
+        "samples": 363,
+        "errors": [],
+        "row": "Lecture experte"
+      },
+      {
+        "skipped": false,
+        "type": "timeseries",
+        "title": "Écritures d'objets par nœud : réussies / échouées (/s)",
+        "noValue": null,
+        "data": true,
+        "samples": 726,
+        "errors": [],
+        "row": "Lecture experte"
+      },
+      {
+        "skipped": false,
+        "type": "timeseries",
+        "title": "Objets et volume par archive (MinIO)",
+        "noValue": null,
+        "data": true,
+        "samples": 724,
+        "errors": [],
+        "row": "Lecture experte"
+      },
+      {
+        "skipped": false,
+        "type": "timeseries",
+        "title": "Codes HTTP de l'API pendant la panne (/s) et /health",
+        "noValue": null,
+        "data": true,
+        "samples": 633,
+        "errors": [],
+        "row": "Lecture experte"
+      }
+    ],
+    "rows": {
+      "Lecture simple — pour tous": {
+        "total": 6,
+        "with_data": 6,
+        "pas_de_mesure_without_data": 0
+      },
+      "Lecture experte": {
+        "total": 6,
+        "with_data": 6,
+        "pas_de_mesure_without_data": 0
+      }
+    }
+  },
+  "G": {
+    "panels": [
+      {
+        "skipped": false,
+        "type": "stat",
+        "title": "Secrets masqués avant stockage",
+        "noValue": "pas de mesure",
+        "data": true,
+        "samples": 1,
+        "errors": [],
+        "row": "Lecture simple — pour tous"
+      },
+      {
+        "skipped": false,
+        "type": "stat",
+        "title": "Secrets suspects restés en clair (base)",
+        "noValue": "pas de mesure",
+        "data": true,
+        "samples": 2,
+        "errors": [],
+        "row": "Lecture simple — pour tous"
+      },
+      {
+        "skipped": false,
+        "type": "stat",
+        "title": "Recherches illégitimes refusées",
+        "noValue": "pas de mesure",
+        "data": true,
+        "samples": 1,
+        "errors": [],
+        "row": "Lecture simple — pour tous"
+      },
+      {
+        "skipped": false,
+        "type": "stat",
+        "title": "Exports massifs bloqués",
+        "noValue": "pas de mesure",
+        "data": true,
+        "samples": 1,
+        "errors": [],
+        "row": "Lecture simple — pour tous"
+      },
+      {
+        "skipped": false,
+        "type": "stat",
+        "title": "Personnes effacées (clé détruite, base)",
+        "noValue": "pas de mesure",
+        "data": true,
+        "samples": 1,
+        "errors": [],
+        "row": "Lecture simple — pour tous"
+      },
+      {
+        "skipped": false,
+        "type": "stat",
+        "title": "Journal d'audit intact",
+        "noValue": "pas de mesure",
+        "data": true,
+        "samples": 1,
+        "errors": [],
+        "row": "Lecture simple — pour tous"
+      },
+      {
+        "skipped": false,
+        "type": "timeseries",
+        "title": "Secrets masqués par type (par tranche de 10 s)",
+        "noValue": null,
+        "data": true,
+        "samples": 476,
+        "errors": [],
+        "row": "Lecture experte"
+      },
+      {
+        "skipped": false,
+        "type": "timeseries",
+        "title": "Accès forensiques : autorisés / refusés, et refus par motif",
+        "noValue": null,
+        "data": true,
+        "samples": 240,
+        "errors": [],
+        "row": "Lecture experte"
+      },
+      {
+        "skipped": false,
+        "type": "timeseries",
+        "title": "Effacements : réussis / échoués, et sujets actifs / effacés",
+        "noValue": null,
+        "data": true,
+        "samples": 484,
+        "errors": [],
+        "row": "Lecture experte"
+      },
+      {
+        "skipped": false,
+        "type": "bargauge",
+        "title": "Journal d'audit : déclaré par l'API / constaté en base (par action et résultat)",
+        "noValue": null,
+        "data": true,
+        "samples": 23,
+        "errors": [],
+        "row": "Lecture experte"
+      },
+      {
+        "skipped": false,
+        "type": "timeseries",
+        "title": "Codes HTTP des routes sensibles (par tranche de 10 s)",
+        "noValue": null,
+        "data": true,
+        "samples": 1,
+        "errors": [],
+        "row": "Lecture experte"
+      },
+      {
+        "skipped": false,
+        "type": "table",
+        "title": "Journal d'audit (base) — 25 dernières lignes, avec chaînage",
+        "noValue": null,
+        "data": true,
+        "samples": 25,
+        "errors": [],
+        "row": "Lecture experte"
+      }
+    ],
+    "rows": {
+      "Lecture simple — pour tous": {
+        "total": 6,
+        "with_data": 6,
+        "pas_de_mesure_without_data": 0
+      },
+      "Lecture experte": {
+        "total": 6,
+        "with_data": 6,
+        "pas_de_mesure_without_data": 0
+      }
+    }
+  },
+  "war-room": {
+    "panels": [
+      {
+        "skipped": false,
+        "type": "gauge",
+        "title": "Débit reçu (événements/s)",
+        "noValue": null,
+        "data": true,
+        "samples": 1,
+        "errors": [],
+        "row": "Zone 1 — Performance et santé"
+      },
+      {
+        "skipped": false,
+        "type": "timeseries",
+        "title": "Latence d'ingestion p50 / p95 / p99",
+        "noValue": null,
+        "data": true,
+        "samples": 39,
+        "errors": [],
+        "row": "Zone 1 — Performance et santé"
+      },
+      {
+        "skipped": false,
+        "type": "stat",
+        "title": "Stockages disponibles (1 = oui)",
+        "noValue": null,
+        "data": true,
+        "samples": 3,
+        "errors": [],
+        "row": "Zone 1 — Performance et santé"
+      },
+      {
+        "skipped": false,
+        "type": "stat",
+        "title": "API joignable par Prometheus",
+        "noValue": null,
+        "data": true,
+        "samples": 1,
+        "errors": [],
+        "row": "Zone 1 — Performance et santé"
+      },
+      {
+        "skipped": false,
+        "type": "timeseries",
+        "title": "Contrôles PoW acceptés / rejetés (par s)",
+        "noValue": null,
+        "data": true,
+        "samples": 238,
+        "errors": [],
+        "row": "Zone 2 — Preuve de travail et anti-DDoS"
+      },
+      {
+        "skipped": false,
+        "type": "timeseries",
+        "title": "Difficulté PoW exigée (bits)",
+        "noValue": null,
+        "data": true,
+        "samples": 121,
+        "errors": [],
+        "row": "Zone 2 — Preuve de travail et anti-DDoS"
+      },
+      {
+        "skipped": false,
+        "type": "timeseries",
+        "title": "Débit reçu, accepté et lots rejetés",
+        "noValue": null,
+        "data": true,
+        "samples": 357,
+        "errors": [],
+        "row": "Zone 2 — Preuve de travail et anti-DDoS"
+      },
+      {
+        "skipped": false,
+        "type": "table",
+        "title": "Top 5 des expéditeurs à PoW invalide (1 h)",
+        "noValue": null,
+        "data": true,
+        "samples": 1,
+        "errors": [],
+        "row": "Zone 2 — Preuve de travail et anti-DDoS"
+      },
+      {
+        "skipped": false,
+        "type": "stat",
+        "title": "Âge de la dernière vérification",
+        "noValue": null,
+        "data": true,
+        "samples": 1,
+        "errors": [],
+        "row": "Zone 3 — Intégrité et chaîne de garde"
+      },
+      {
+        "skipped": false,
+        "type": "stat",
+        "title": "Incidents / restaurations",
+        "noValue": null,
+        "data": true,
+        "samples": 2,
+        "errors": [],
+        "row": "Zone 3 — Intégrité et chaîne de garde"
+      },
+      {
+        "skipped": false,
+        "type": "table",
+        "title": "10 derniers maillons de la chaîne de garde",
+        "noValue": null,
+        "data": true,
+        "samples": 10,
+        "errors": [],
+        "row": "Zone 3 — Intégrité et chaîne de garde"
+      },
+      {
+        "skipped": false,
+        "type": "bargauge",
+        "title": "Retard de réplication par nœud",
+        "noValue": null,
+        "data": true,
+        "samples": 3,
+        "errors": [],
+        "row": "Zone 4 — Réplication N1 / N2 / N3"
+      },
+      {
+        "skipped": false,
+        "type": "table",
+        "title": "Incidents d'intégrité récents",
+        "noValue": null,
+        "data": true,
+        "samples": 10,
+        "errors": [],
+        "row": "Zone 4 — Réplication N1 / N2 / N3"
+      },
+      {
+        "skipped": false,
+        "type": "timeseries",
+        "title": "Accès forensiques autorisés / refusés",
+        "noValue": null,
+        "data": true,
+        "samples": 242,
+        "errors": [],
+        "row": "Zone 5 — Accès forensiques et vie privée"
+      },
+      {
+        "skipped": false,
+        "type": "stat",
+        "title": "Secrets masqués / effacements",
+        "noValue": null,
+        "data": true,
+        "samples": 2,
+        "errors": [],
+        "row": "Zone 5 — Accès forensiques et vie privée"
+      },
+      {
+        "skipped": false,
+        "type": "table",
+        "title": "Journal d'audit (20 dernières lignes)",
+        "noValue": null,
+        "data": true,
+        "samples": 20,
+        "errors": [],
+        "row": "Zone 5 — Accès forensiques et vie privée"
+      }
+    ],
+    "rows": {
+      "Zone 1 — Performance et santé": {
+        "total": 4,
+        "with_data": 4,
+        "pas_de_mesure_without_data": 0
+      },
+      "Zone 2 — Preuve de travail et anti-DDoS": {
+        "total": 4,
+        "with_data": 4,
+        "pas_de_mesure_without_data": 0
+      },
+      "Zone 3 — Intégrité et chaîne de garde": {
+        "total": 3,
+        "with_data": 3,
+        "pas_de_mesure_without_data": 0
+      },
+      "Zone 4 — Réplication N1 / N2 / N3": {
+        "total": 2,
+        "with_data": 2,
+        "pas_de_mesure_without_data": 0
+      },
+      "Zone 5 — Accès forensiques et vie privée": {
+        "total": 3,
+        "with_data": 3,
+        "pas_de_mesure_without_data": 0
+      }
+    }
+  }
+}

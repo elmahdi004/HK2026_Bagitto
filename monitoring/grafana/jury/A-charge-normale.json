@@ -5,815 +5,168 @@
   "editable": false,
   "refresh": "5s",
   "schemaVersion": 39,
-  "time": {
-    "from": "now-15m",
-    "to": "now"
-  },
+  "time": {"from": "now-15m", "to": "now"},
   "timezone": "utc",
-  "tags": [
-    "hk2026",
-    "jury"
-  ],
-  "links": [
-    {
-      "type": "dashboards",
-      "tags": [
-        "jury"
-      ],
-      "asDropdown": true,
-      "title": "Épreuves",
-      "keepTime": true,
-      "includeVars": false,
-      "targetBlank": false,
-      "icon": "external link",
-      "tooltip": ""
-    }
-  ],
+  "tags": ["hk2026", "jury"],
+  "links": [{"type": "dashboards", "tags": ["jury"], "asDropdown": true, "title": "Épreuves", "keepTime": true, "includeVars": false, "targetBlank": false, "icon": "external link", "tooltip": ""}],
   "panels": [
     {
-      "id": 1,
-      "type": "text",
-      "title": "Ce que vérifie l'épreuve A",
-      "gridPos": {
-        "h": 3,
-        "w": 24,
-        "x": 0,
-        "y": 0
-      },
-      "options": {
-        "mode": "markdown",
-        "content": "**La question :** la solution encaisse-t-elle **15 000 événements par seconde**, les enregistre-t-elle **vite** (moins de 50 ms) et **sans en perdre**, dans le budget de 4 vCPU et 6 Gio ? Tous les lots envoyés sont valides : chaque événement reçu doit finir enregistré."
-      }
+      "id": 1, "type": "text", "title": "Ce que vérifie l'épreuve A",
+      "gridPos": {"h": 3, "w": 24, "x": 0, "y": 0},
+      "options": {"mode": "markdown", "content": "**La question :** la solution encaisse-t-elle **15 000 événements par seconde**, les enregistre-t-elle **vite** (moins de 50 ms) et **sans en perdre**, dans le budget de 4 vCPU et 6 Gio ? Tous les lots envoyés sont valides : chaque événement reçu doit finir enregistré."}
+    },
+
+    {"type": "row", "title": "Lecture simple — pour tous", "collapsed": false, "gridPos": {"h": 1, "w": 24, "x": 0, "y": 3}, "id": 2, "panels": []},
+    {
+      "id": 3, "type": "stat", "title": "Événements reçus par seconde (objectif 15 000)",
+      "gridPos": {"h": 5, "w": 4, "x": 0, "y": 4},
+      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
+      "targets": [{"refId": "A", "expr": "sum(rate(hk_logs_received_total[30s]))"}],
+      "options": {"colorMode": "background", "graphMode": "area", "reduceOptions": {"calcs": ["lastNotNull"]}},
+      "fieldConfig": {"defaults": {"unit": "short", "decimals": 0, "noValue": "pas de mesure",
+        "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "orange", "value": 10000}, {"color": "green", "value": 14000}]}}, "overrides": []}
     },
     {
-      "type": "row",
-      "title": "Lecture simple — pour tous",
-      "collapsed": false,
-      "gridPos": {
-        "h": 1,
-        "w": 24,
-        "x": 0,
-        "y": 3
-      },
-      "id": 2,
-      "panels": []
+      "id": 4, "type": "stat", "title": "Événements enregistrés par seconde",
+      "gridPos": {"h": 5, "w": 4, "x": 4, "y": 4},
+      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
+      "targets": [{"refId": "A", "expr": "sum(rate(hk_logs_accepted_total[30s]))"}],
+      "options": {"colorMode": "background", "graphMode": "area", "reduceOptions": {"calcs": ["lastNotNull"]}},
+      "fieldConfig": {"defaults": {"unit": "short", "decimals": 0, "noValue": "pas de mesure",
+        "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "orange", "value": 10000}, {"color": "green", "value": 14000}]}}, "overrides": []}
     },
     {
-      "id": 3,
-      "type": "stat",
-      "title": "Événements reçus par seconde (objectif 15 000)",
-      "gridPos": {
-        "h": 5,
-        "w": 4,
-        "x": 0,
-        "y": 4
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "hk-prometheus"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "sum(rate(hk_logs_received_total[30s]))"
-        }
-      ],
-      "options": {
-        "colorMode": "background",
-        "graphMode": "area",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ]
-        }
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "decimals": 0,
-          "noValue": "pas de mesure",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "red",
-                "value": null
-              },
-              {
-                "color": "orange",
-                "value": 10000
-              },
-              {
-                "color": "green",
-                "value": 14000
-              }
-            ]
-          }
-        },
-        "overrides": []
-      }
-    },
-    {
-      "id": 4,
-      "type": "stat",
-      "title": "Événements enregistrés par seconde",
-      "gridPos": {
-        "h": 5,
-        "w": 4,
-        "x": 4,
-        "y": 4
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "hk-prometheus"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "sum(rate(hk_logs_accepted_total[30s]))"
-        }
-      ],
-      "options": {
-        "colorMode": "background",
-        "graphMode": "area",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ]
-        }
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "decimals": 0,
-          "noValue": "pas de mesure",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "red",
-                "value": null
-              },
-              {
-                "color": "orange",
-                "value": 10000
-              },
-              {
-                "color": "green",
-                "value": 14000
-              }
-            ]
-          }
-        },
-        "overrides": []
-      }
-    },
-    {
-      "id": 5,
-      "type": "stat",
-      "title": "Temps d'enregistrement (99 % des lots)",
+      "id": 5, "type": "stat", "title": "Temps d'enregistrement (99 % des lots)",
       "description": "Objectif : moins de 50 ms entre la réception complète du lot et son écriture durable dans la base.",
-      "gridPos": {
-        "h": 5,
-        "w": 4,
-        "x": 8,
-        "y": 4
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "hk-prometheus"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "histogram_quantile(0.99, sum by (le) (rate(hk_ingestion_seconds_bucket[1m])))"
-        }
-      ],
-      "options": {
-        "colorMode": "background",
-        "graphMode": "area",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ]
-        }
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "s",
-          "noValue": "pas de mesure",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "red",
-                "value": 0.05
-              }
-            ]
-          }
-        },
-        "overrides": []
-      }
+      "gridPos": {"h": 5, "w": 4, "x": 8, "y": 4},
+      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
+      "targets": [{"refId": "A", "expr": "histogram_quantile(0.99, sum by (le) (rate(hk_ingestion_seconds_bucket[1m])))"}],
+      "options": {"colorMode": "background", "graphMode": "area", "reduceOptions": {"calcs": ["lastNotNull"]}},
+      "fieldConfig": {"defaults": {"unit": "s", "noValue": "pas de mesure",
+        "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 0.05}]}}, "overrides": []}
     },
     {
-      "id": 6,
-      "type": "stat",
-      "title": "Événements reçus mais non enregistrés",
+      "id": 6, "type": "stat", "title": "Événements reçus mais non enregistrés",
       "description": "Pendant l'épreuve A tous les lots sont valides : l'écart doit rester proche de 0 (un lot = 500 événements).",
-      "gridPos": {
-        "h": 5,
-        "w": 4,
-        "x": 12,
-        "y": 4
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "hk-prometheus"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "sum(increase(hk_logs_received_total[$__range])) - sum(increase(hk_logs_accepted_total[$__range]))"
-        }
-      ],
-      "options": {
-        "colorMode": "background",
-        "graphMode": "none",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ]
-        }
-      },
-      "fieldConfig": {
-        "defaults": {
-          "decimals": 0,
-          "noValue": "pas de mesure",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "orange",
-                "value": 1
-              },
-              {
-                "color": "red",
-                "value": 500
-              }
-            ]
-          }
-        },
-        "overrides": []
-      }
+      "gridPos": {"h": 5, "w": 4, "x": 12, "y": 4},
+      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
+      "targets": [{"refId": "A", "expr": "sum(increase(hk_logs_received_total[$__range])) - sum(increase(hk_logs_accepted_total[$__range]))"}],
+      "options": {"colorMode": "background", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"]}},
+      "fieldConfig": {"defaults": {"decimals": 0, "noValue": "pas de mesure",
+        "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "orange", "value": 1}, {"color": "red", "value": 500}]}}, "overrides": []}
     },
     {
-      "id": 7,
-      "type": "stat",
-      "title": "Erreurs du serveur (codes 5xx)",
-      "gridPos": {
-        "h": 5,
-        "w": 4,
-        "x": 16,
-        "y": 4
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "hk-prometheus"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "sum(increase(hk_http_requests_total{code=~\"5..\"}[$__range])) or vector(0)"
-        }
-      ],
-      "options": {
-        "colorMode": "background",
-        "graphMode": "none",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ]
-        }
-      },
-      "fieldConfig": {
-        "defaults": {
-          "decimals": 0,
-          "noValue": "pas de mesure",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "red",
-                "value": 1
-              }
-            ]
-          }
-        },
-        "overrides": []
-      }
+      "id": 7, "type": "stat", "title": "Erreurs du serveur (codes 5xx)",
+      "gridPos": {"h": 5, "w": 4, "x": 16, "y": 4},
+      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
+      "targets": [{"refId": "A", "expr": "sum(increase(hk_http_requests_total{code=~\"5..\"}[$__range]))"}],
+      "options": {"colorMode": "background", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"]}},
+      "fieldConfig": {"defaults": {"decimals": 0, "noValue": "pas de mesure",
+        "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 1}]}}, "overrides": []}
     },
     {
-      "id": 8,
-      "type": "gauge",
-      "title": "CPU de l'hote Docker (coeurs occupes)",
-      "gridPos": {
-        "h": 5,
-        "w": 4,
-        "x": 20,
-        "y": 4
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "hk-prometheus"
-      },
+      "id": 8, "type": "gauge", "title": "CPU utilisé (sur 4 vCPU)",
+      "gridPos": {"h": 5, "w": 4, "x": 20, "y": 4},
+      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
+      "targets": [{"refId": "A", "expr": "sum(rate(container_cpu_usage_seconds_total{container_label_com_docker_compose_project=~\"hk2026-.+\",service!=\"\"}[30s]))"}],
+      "fieldConfig": {"defaults": {"decimals": 2, "min": 0, "max": 4, "noValue": "pas de mesure",
+        "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "orange", "value": 3.2}, {"color": "red", "value": 3.8}]}}, "overrides": []}
+    },
+
+    {"type": "row", "title": "Lecture experte", "collapsed": false, "gridPos": {"h": 1, "w": 24, "x": 0, "y": 9}, "id": 10, "panels": []},
+    {
+      "id": 11, "type": "timeseries", "title": "Débit : reçu et accepté (déclaré par l'API) / enregistré (constaté en base)",
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 10},
+      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
       "targets": [
-        {
-          "refId": "A",
-          "expr": "sum(rate(node_cpu_seconds_total{mode!=\"idle\"}[30s]))"
-        }
+        {"refId": "A", "expr": "sum(rate(hk_logs_received_total[30s]))", "legendFormat": "reçu (API)"},
+        {"refId": "B", "expr": "sum(rate(hk_logs_accepted_total[30s]))", "legendFormat": "accepté (API)"},
+        {"refId": "C", "expr": "deriv(hk_db_rows_events_in_custody[30s])", "legendFormat": "enregistré (base)"}
       ],
-      "fieldConfig": {
-        "defaults": {
-          "decimals": 2,
-          "min": 0,
-          "max": 4,
-          "noValue": "pas de mesure",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "orange",
-                "value": 3.2
-              },
-              {
-                "color": "red",
-                "value": 3.8
-              }
-            ]
-          }
-        },
-        "overrides": []
-      }
+      "fieldConfig": {"defaults": {"unit": "short", "custom": {"thresholdsStyle": {"mode": "line"}},
+        "thresholds": {"mode": "absolute", "steps": [{"color": "transparent", "value": null}, {"color": "green", "value": 15000}]}}, "overrides": []}
     },
     {
-      "type": "row",
-      "title": "Lecture experte",
-      "collapsed": false,
-      "gridPos": {
-        "h": 1,
-        "w": 24,
-        "x": 0,
-        "y": 9
-      },
-      "id": 10,
-      "panels": []
+      "id": 12, "type": "timeseries", "title": "Temps d'enregistrement p50 / p95 / p99 (seuil 50 ms)",
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 10},
+      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
+      "targets": [
+        {"refId": "A", "expr": "histogram_quantile(0.50, sum by (le) (rate(hk_ingestion_seconds_bucket[30s])))", "legendFormat": "p50"},
+        {"refId": "B", "expr": "histogram_quantile(0.95, sum by (le) (rate(hk_ingestion_seconds_bucket[30s])))", "legendFormat": "p95"},
+        {"refId": "C", "expr": "histogram_quantile(0.99, sum by (le) (rate(hk_ingestion_seconds_bucket[30s])))", "legendFormat": "p99"}
+      ],
+      "fieldConfig": {"defaults": {"unit": "s", "custom": {"thresholdsStyle": {"mode": "line"}},
+        "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 0.05}]}}, "overrides": []}
     },
     {
-      "id": 11,
-      "type": "timeseries",
-      "title": "Débit : reçu et accepté (déclaré par l'API) / enregistré (constaté en base)",
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 0,
-        "y": 10
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "hk-prometheus"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "sum(rate(hk_logs_received_total[30s]))",
-          "legendFormat": "reçu (API)"
-        },
-        {
-          "refId": "B",
-          "expr": "sum(rate(hk_logs_accepted_total[30s]))",
-          "legendFormat": "accepté (API)"
-        },
-        {
-          "refId": "C",
-          "expr": "deriv(hk_db_rows_events_in_custody[30s])",
-          "legendFormat": "enregistré (base)"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "custom": {
-            "thresholdsStyle": {
-              "mode": "line"
-            }
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "transparent",
-                "value": null
-              },
-              {
-                "color": "green",
-                "value": 15000
-              }
-            ]
-          }
-        },
-        "overrides": []
-      }
+      "id": 13, "type": "heatmap", "title": "Distribution des temps d'enregistrement",
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 18},
+      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
+      "targets": [{"refId": "A", "expr": "sum by (le) (increase(hk_ingestion_seconds_bucket[10s]))", "format": "heatmap", "legendFormat": "{{le}}"}],
+      "options": {"calculate": false, "yAxis": {"unit": "s"}, "color": {"mode": "scheme", "scheme": "Oranges"}, "cellGap": 1},
+      "fieldConfig": {"defaults": {}, "overrides": []}
     },
     {
-      "id": 12,
-      "type": "timeseries",
-      "title": "Temps d'enregistrement p50 / p95 / p99 (seuil 50 ms)",
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 12,
-        "y": 10
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "hk-prometheus"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "histogram_quantile(0.50, sum by (le) (rate(hk_ingestion_seconds_bucket[30s])))",
-          "legendFormat": "p50"
-        },
-        {
-          "refId": "B",
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(hk_ingestion_seconds_bucket[30s])))",
-          "legendFormat": "p95"
-        },
-        {
-          "refId": "C",
-          "expr": "histogram_quantile(0.99, sum by (le) (rate(hk_ingestion_seconds_bucket[30s])))",
-          "legendFormat": "p99"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "s",
-          "custom": {
-            "thresholdsStyle": {
-              "mode": "line"
-            }
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "red",
-                "value": 0.05
-              }
-            ]
-          }
-        },
-        "overrides": []
-      }
+      "id": 14, "type": "timeseries", "title": "Durée des requêtes HTTP p99, par route",
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 18},
+      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
+      "targets": [{"refId": "A", "expr": "histogram_quantile(0.99, sum by (le, route) (rate(hk_http_request_duration_seconds_bucket[30s])))", "legendFormat": "{{route}}"}],
+      "fieldConfig": {"defaults": {"unit": "s"}, "overrides": []}
     },
     {
-      "id": 13,
-      "type": "heatmap",
-      "title": "Distribution des temps d'enregistrement",
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 0,
-        "y": 18
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "hk-prometheus"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "sum by (le) (increase(hk_ingestion_seconds_bucket[10s]))",
-          "format": "heatmap",
-          "legendFormat": "{{le}}"
-        }
-      ],
-      "options": {
-        "calculate": false,
-        "yAxis": {
-          "unit": "s"
-        },
-        "color": {
-          "mode": "scheme",
-          "scheme": "Oranges"
-        },
-        "cellGap": 1
-      },
-      "fieldConfig": {
-        "defaults": {},
-        "overrides": []
-      }
+      "id": 15, "type": "timeseries", "title": "CPU par service (vCPU)",
+      "gridPos": {"h": 8, "w": 8, "x": 0, "y": 26},
+      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
+      "targets": [{"refId": "A", "expr": "sum by (service) (rate(container_cpu_usage_seconds_total{container_label_com_docker_compose_project=~\"hk2026-.+\",service!=\"\"}[30s]))", "legendFormat": "{{service}}"}],
+      "fieldConfig": {"defaults": {"unit": "none", "custom": {"stacking": {"mode": "normal"}, "fillOpacity": 30}}, "overrides": []}
     },
     {
-      "id": 14,
-      "type": "timeseries",
-      "title": "Durée des requêtes HTTP p99, par route",
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 12,
-        "y": 18
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "hk-prometheus"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "histogram_quantile(0.99, sum by (le, route) (rate(hk_http_request_duration_seconds_bucket[30s])))",
-          "legendFormat": "{{route}}"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "s"
-        },
-        "overrides": []
-      }
+      "id": 16, "type": "timeseries", "title": "Mémoire par service",
+      "gridPos": {"h": 8, "w": 8, "x": 8, "y": 26},
+      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
+      "targets": [{"refId": "A", "expr": "sum by (service) (container_memory_working_set_bytes{container_label_com_docker_compose_project=~\"hk2026-.+\",service!=\"\"})", "legendFormat": "{{service}}"}],
+      "fieldConfig": {"defaults": {"unit": "bytes", "custom": {"stacking": {"mode": "normal"}, "fillOpacity": 30}}, "overrides": []}
     },
     {
-      "id": 15,
-      "type": "timeseries",
-      "title": "CPU des etapes d'ingestion (s CPU/s)",
-      "gridPos": {
-        "h": 8,
-        "w": 8,
-        "x": 0,
-        "y": 26
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "hk-prometheus"
-      },
+      "id": 17, "type": "timeseries", "title": "Machine : disque et charge",
+      "gridPos": {"h": 8, "w": 8, "x": 16, "y": 26},
+      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
       "targets": [
-        {
-          "refId": "A",
-          "expr": "sum by (stage) (rate(hk_ingestion_cpu_seconds_sum[$__range]))",
-          "legendFormat": "{{service}}"
-        }
+        {"refId": "A", "expr": "sum(rate(node_disk_written_bytes_total[30s]))", "legendFormat": "disque écrit (o/s)"},
+        {"refId": "B", "expr": "sum(rate(node_disk_read_bytes_total[30s]))", "legendFormat": "disque lu (o/s)"},
+        {"refId": "C", "expr": "node_load1", "legendFormat": "charge 1 min"}
       ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "none",
-          "custom": {
-            "stacking": {
-              "mode": "normal"
-            },
-            "fillOpacity": 30
-          }
-        },
-        "overrides": []
-      }
+      "fieldConfig": {"defaults": {"unit": "short"}, "overrides": [
+        {"matcher": {"id": "byRegexp", "options": "disque.*"}, "properties": [{"id": "unit", "value": "Bps"}]},
+        {"matcher": {"id": "byName", "options": "charge 1 min"}, "properties": [{"id": "custom.axisPlacement", "value": "right"}]}
+      ]}
     },
     {
-      "id": 16,
-      "type": "timeseries",
-      "title": "Memoire : API et hote Docker (octets)",
-      "gridPos": {
-        "h": 8,
-        "w": 8,
-        "x": 8,
-        "y": 26
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "hk-prometheus"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "process_resident_memory_bytes{job=\"api\"}",
-          "legendFormat": "{{service}}"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "bytes",
-          "custom": {
-            "stacking": {
-              "mode": "normal"
-            },
-            "fillOpacity": 30
-          }
-        },
-        "overrides": []
-      }
+      "id": 18, "type": "timeseries", "title": "Copies en attente vers les archives, par nœud",
+      "gridPos": {"h": 8, "w": 8, "x": 0, "y": 34},
+      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
+      "targets": [{"refId": "A", "expr": "hk_replication_pending_objects", "legendFormat": "{{node}}"}],
+      "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []}
     },
     {
-      "id": 17,
-      "type": "timeseries",
-      "title": "Machine : disque et charge",
-      "gridPos": {
-        "h": 8,
-        "w": 8,
-        "x": 16,
-        "y": 26
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "hk-prometheus"
-      },
+      "id": 19, "type": "timeseries", "title": "Base chaude : taille de la table events",
+      "gridPos": {"h": 8, "w": 8, "x": 8, "y": 34},
+      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
       "targets": [
-        {
-          "refId": "A",
-          "expr": "sum(rate(node_disk_written_bytes_total[30s]))",
-          "legendFormat": "disque écrit (o/s)"
-        },
-        {
-          "refId": "B",
-          "expr": "sum(rate(node_disk_read_bytes_total[30s]))",
-          "legendFormat": "disque lu (o/s)"
-        },
-        {
-          "refId": "C",
-          "expr": "node_load1",
-          "legendFormat": "charge 1 min"
-        }
+        {"refId": "A", "expr": "hk_db_hypertable_bytes", "legendFormat": "taille"},
+        {"refId": "B", "expr": "hk_db_hypertable_chunks", "legendFormat": "tranches"}
       ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short"
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byRegexp",
-              "options": "disque.*"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "Bps"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "charge 1 min"
-            },
-            "properties": [
-              {
-                "id": "custom.axisPlacement",
-                "value": "right"
-              }
-            ]
-          }
-        ]
-      }
+      "fieldConfig": {"defaults": {"unit": "bytes"}, "overrides": [
+        {"matcher": {"id": "byName", "options": "tranches"}, "properties": [{"id": "unit", "value": "short"}, {"id": "custom.axisPlacement", "value": "right"}]}
+      ]}
     },
     {
-      "id": 18,
-      "type": "timeseries",
-      "title": "Copies en attente vers les archives, par nœud",
-      "gridPos": {
-        "h": 8,
-        "w": 8,
-        "x": 0,
-        "y": 34
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "hk-prometheus"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "hk_replication_pending_objects",
-          "legendFormat": "{{node}}"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short"
-        },
-        "overrides": []
-      }
-    },
-    {
-      "id": 19,
-      "type": "timeseries",
-      "title": "Base chaude : taille de la table events",
-      "gridPos": {
-        "h": 8,
-        "w": 8,
-        "x": 8,
-        "y": 34
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "hk-prometheus"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "hk_db_hypertable_bytes",
-          "legendFormat": "taille"
-        },
-        {
-          "refId": "B",
-          "expr": "hk_db_hypertable_chunks",
-          "legendFormat": "tranches"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "bytes"
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "tranches"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "short"
-              },
-              {
-                "id": "custom.axisPlacement",
-                "value": "right"
-              }
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "id": 20,
-      "type": "table",
-      "title": "Codes HTTP par route (période)",
-      "gridPos": {
-        "h": 8,
-        "w": 8,
-        "x": 16,
-        "y": 34
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "hk-prometheus"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "sum by (route, code) (increase(hk_http_requests_total[$__range])) > 0",
-          "format": "table",
-          "instant": true
-        }
-      ],
-      "transformations": [
-        {
-          "id": "organize",
-          "options": {
-            "excludeByName": {
-              "Time": true
-            },
-            "renameByName": {
-              "route": "route",
-              "code": "code",
-              "Value": "requêtes"
-            }
-          }
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "decimals": 0
-        },
-        "overrides": []
-      }
+      "id": 20, "type": "table", "title": "Codes HTTP par route (période)",
+      "gridPos": {"h": 8, "w": 8, "x": 16, "y": 34},
+      "datasource": {"type": "prometheus", "uid": "hk-prometheus"},
+      "targets": [{"refId": "A", "expr": "sum by (route, code) (increase(hk_http_requests_total[$__range])) > 0", "format": "table", "instant": true}],
+      "transformations": [{"id": "organize", "options": {"excludeByName": {"Time": true}, "renameByName": {"route": "route", "code": "code", "Value": "requêtes"}}}],
+      "fieldConfig": {"defaults": {"decimals": 0}, "overrides": []}
     }
   ]
 }

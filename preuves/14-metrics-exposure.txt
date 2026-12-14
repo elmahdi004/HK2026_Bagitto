@@ -1,0 +1,65 @@
+=== Exposition des m?triques (API /metrics) ===
+noms hk_* expos?s: 49
+14 m?triques obligatoires: 14/14 pr?sentes
+15 m?triques de tableau de bord: 15/15 pr?sentes
+
+=== Valeurs courantes lues via Prometheus/Grafana (uid hk-prometheus) ===
+hk_db_secret_scan_suspects (max 1h): 0, 0
+?ge derni?re v?rification (s): 1.5602059364318848
+hk_chain_valid: 1, 1
+hk_storage_healthy: 1, 1, 1
+hk_replication_pending_objects: 0, 0, 0
+hk_pow_difficulty: 6
+hk_integrity_incidents_open: 0
+hk_pow_window_events: 0
+
+=== Liste des noms expos?s ===
+hk_audit_entries_created
+hk_audit_entries_total
+hk_batches_created
+hk_batches_total
+hk_build_info
+hk_chain_valid
+hk_custody_chain_length
+hk_forensic_access_created
+hk_forensic_access_total
+hk_forensic_denials_created
+hk_forensic_denials_total
+hk_http_request_duration_seconds
+hk_http_request_duration_seconds_created
+hk_http_requests_created
+hk_http_requests_total
+hk_ingest_stage_seconds
+hk_ingest_stage_seconds_created
+hk_ingestion_seconds
+hk_ingestion_seconds_created
+hk_integrity_incidents_created
+hk_integrity_incidents_open
+hk_integrity_incidents_total
+hk_integrity_last_verification_timestamp
+hk_integrity_objects_verified_created
+hk_integrity_objects_verified_total
+hk_integrity_verification_duration_seconds
+hk_integrity_verification_duration_seconds_created
+hk_logs_accepted_created
+hk_logs_accepted_total
+hk_logs_received_created
+hk_logs_received_total
+hk_pow_difficulty
+hk_pow_validations_created
+hk_pow_validations_total
+hk_pow_window_events
+hk_privacy_erasure_created
+hk_privacy_erasure_total
+hk_privacy_subjects
+hk_rejections_created
+hk_rejections_total
+hk_replication_lag_seconds
+hk_replication_pending_objects
+hk_replication_writes_created
+hk_replication_writes_total
+hk_restorations_created
+hk_restorations_total
+hk_secret_redactions_created
+hk_secret_redactions_total
+hk_storage_healthy

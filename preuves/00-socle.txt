@@ -1,0 +1,49 @@
+﻿=== services ===
+hot
+prometheus
+grafana
+node-exporter
+postgres-exporter
+warm-n1
+cold-n2
+cold-n3
+storage-init
+blackbox
+cadvisor
+api
+=== /health ===
+{
+    "status":  "healthy",
+    "timestamp":  "2026-12-14T17:09:31.543715Z",
+    "dependencies":  {
+                         "hot":  {
+                                     "status":  "healthy",
+                                     "latency_ms":  0.95
+                                 },
+                         "n1":  {
+                                    "status":  "healthy",
+                                    "latency_ms":  0.0
+                                },
+                         "n2":  {
+                                    "status":  "healthy",
+                                    "latency_ms":  0.0
+                                },
+                         "n3":  {
+                                    "status":  "healthy",
+                                    "latency_ms":  0.0
+                                }
+                     }
+}
+=== compose ps ===
+NAME                                 SERVICE             STATUS
+hk2026-bagitto-api-1                 api                 Up 25 minutes (healthy)
+hk2026-bagitto-blackbox-1            blackbox            Up 27 minutes
+hk2026-bagitto-cadvisor-1            cadvisor            Up 12 minutes (healthy)
+hk2026-bagitto-cold-n2-1             cold-n2             Up 21 minutes
+hk2026-bagitto-cold-n3-1             cold-n3             Up 27 minutes
+hk2026-bagitto-grafana-1             grafana             Up 27 minutes
+hk2026-bagitto-hot-1                 hot                 Up 27 minutes (healthy)
+hk2026-bagitto-node-exporter-1       node-exporter       Up 27 minutes
+hk2026-bagitto-postgres-exporter-1   postgres-exporter   Up 27 minutes
+hk2026-bagitto-prometheus-1          prometheus          Up 5 minutes
+hk2026-bagitto-warm-n1-1             warm-n1             Up 27 minutes

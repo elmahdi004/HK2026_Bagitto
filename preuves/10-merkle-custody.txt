@@ -1,0 +1,38 @@
+﻿=== C batch 259b33e0 ===
+{
+  "batch_id": "259b33e0-f912-48b2-b87f-2f3c5e66a3a2",
+  "seq": 2035,
+  "event_count": 500,
+  "leaves": 500,
+  "merkle_root": "338e86db3ea3f7da922e05a6ed490391d44816baf4ca50d4f406da2449d26bf7",
+  "current_hash": "2e84de8678839c796f18aead4d54071ec4512dd301b01692a14bd3c7ff4221a5",
+  "checks": {
+    "object_sha256_matches_custody": true,
+    "manifest_batch_sha_matches_batch_doc": true,
+    "merkle_root_recomputed_matches_manifest": true,
+    "merkle_root_matches_custody": true,
+    "custody_hash_recomputed_matches_row": true,
+    "previous_hash_matches_prior_current": true,
+    "first_leaf_proof_walks_to_root": true
+  },
+  "result": "PASS"
+}
+=== G batch adddddf2 ===
+{
+  "batch_id": "adddddf2-83a5-498d-ac1e-b4887c49b864",
+  "seq": 1972,
+  "event_count": 20,
+  "leaves": 20,
+  "merkle_root": "8f387b13668a4c02a0d3a7a1059e5b8c8e35d6a7707c4ff95629481698b86d82",
+  "current_hash": "c76c327e80c4355ec026f39f9e88e426370b81b0bc2e3c8fa9c55ae2349d7d7c",
+  "checks": {
+    "object_sha256_matches_custody": true,
+    "manifest_batch_sha_matches_batch_doc": true,
+    "merkle_root_recomputed_matches_manifest": true,
+    "merkle_root_matches_custody": true,
+    "custody_hash_recomputed_matches_row": true,
+    "previous_hash_matches_prior_current": true,
+    "first_leaf_proof_walks_to_root": true
+  },
+  "result": "PASS"
+}

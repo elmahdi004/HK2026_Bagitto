@@ -1,0 +1,9 @@
+=== D?lai d'archivage d'un lot frais (batch 199b7cac, 500 ?v?nements) ===
+Le lot a ?t? envoy? apr?s le red?marrage de l'API avec le correctif m?triques.
+               batch_id               | node | status | attempts | archive_delay 
+--------------------------------------+------+--------+----------+---------------
+ 199b7cac-f865-42fd-9ea5-8c5967b616b4 | n1   | done   |        1 | 00:00:00.347
+ 199b7cac-f865-42fd-9ea5-8c5967b616b4 | n2   | done   |        1 | 00:00:00.347
+ 199b7cac-f865-42fd-9ea5-8c5967b616b4 | n3   | done   |        1 | 00:00:00.347
+(3 rows)
+

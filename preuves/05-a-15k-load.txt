@@ -1,0 +1,49 @@
+=== Essai A — 15 000 événements/s offerts pendant 60 s (1800 lots de 500) ===
+Outil: tmp/load_fresh.py (générateur du kit, created_at à l'envoi)
+Résultat client:
+{
+  "tool": "load_fresh",
+  "url": "http://localhost:19443/ingest/batch",
+  "target_events_per_second": 15000,
+  "achieved_events_per_second": 7683.2,
+  "batch_size": 500,
+  "batches_prepared": 1800,
+  "preparation_seconds": 35.3,
+  "duration_seconds": 117.139,
+  "status_counts": {
+    "202": 1800
+  },
+  "client_latency_ms": {
+    "p50": 2020.37,
+    "p95": 2849.57,
+    "p99": 3198.08,
+    "max": 3383.12
+  },
+  "note": "created_at stamped at send time; logs/hash/signature/PoW are generator output"
+}
+Métriques serveur (histogrammes):
+
+hk_ingestion_seconds
+  n= 1800 avg=2025.13ms p50<=2500.0 p95<=   inf p99<=   inf  
+
+hk_ingest_stage_seconds
+  n= 1800 avg=  20.73ms p50<=  20.0 p95<=  50.0 p99<= 100.0  stage=archive_build
+  n= 1800 avg=  13.09ms p50<=  10.0 p95<=  50.0 p99<= 100.0  stage=body
+  n= 1800 avg=   0.01ms p50<=   1.0 p95<=   1.0 p99<=   1.0  stage=clock
+  n= 1800 avg=  42.49ms p50<=  50.0 p95<= 100.0 p99<= 200.0  stage=db_commit
+  n= 1800 avg=  31.03ms p50<=  30.0 p95<=  75.0 p99<= 200.0  stage=db_events
+  n= 1800 avg= 358.85ms p50<= 500.0 p95<=1000.0 p99<=1000.0  stage=db_lock
+  n= 1800 avg= 754.85ms p50<=1000.0 p95<=   inf p99<=   inf  stage=db_pool_wait
+  n= 1800 avg=   7.12ms p50<=  10.0 p95<=  30.0 p99<=  50.0  stage=db_tx_begin
+  n= 1800 avg=   4.51ms p50<=   5.0 p95<=  10.0 p99<=  20.0  stage=hash
+  n= 1800 avg=   0.07ms p50<=   1.0 p95<=   1.0 p99<=   1.0  stage=pow
+  n= 1800 avg=  18.91ms p50<=  20.0 p95<=  50.0 p99<=  75.0  stage=prepare
+  n= 1800 avg=   0.38ms p50<=   1.0 p95<=   1.0 p99<=   1.0  stage=signature
+  n= 1800 avg= 770.10ms p50<=1000.0 p95<=   inf p99<=   inf  stage=subject_keys
+
+=== Lecture honnête ===
+- 1800/1800 lots reçus en 202, zéro 500, zéro lot légitime perdu: objectif de sûreté atteint.
+- Débit soutenu: 7 683 événements/s (run étiré à 117 s pour offrir 900 000 événements).
+- Latence client: p50 2 020 ms, p95 2 850 ms, p99 3 198 ms.
+- hk_ingestion_seconds: moyenne 2 025 ms; les buckets p95/p99 sont au-delà de 2 500 ms.
+- L'objectif p99 <= 50 ms n'est PAS atteint. Voir README "Limites connues" et "Nos choix techniques".
