@@ -622,6 +622,25 @@ async def db_watch(app: FastAPI) -> None:
         await asyncio.sleep(5)
 
 
+async def analyze_loop(app: FastAPI) -> None:
+    """Rafraîchit les statistiques de `events` pour `approximate_row_count`.
+
+    TimescaleDB renvoie 0 tant que les chunks récents n'ont pas été analysés :
+    le tableau de bord de synthèse lirait alors « 0 événement ». Un ANALYZE
+    périodique (échantillonné, peu coûteux) garde la mesure véridique sous charge.
+    """
+    await asyncio.sleep(10)
+    while True:
+        try:
+            async with app.state.db.connection(timeout=15) as conn:
+                await conn.execute("ANALYZE events")
+        except asyncio.CancelledError:
+            raise
+        except Exception:  # noqa: BLE001
+            pass
+        await asyncio.sleep(30)
+
+
 async def verify_custody_chain(app: FastAPI) -> bool:
     """Recalcule toute la chaîne de garde depuis GENESIS."""
     async with app.state.db.connection(timeout=15) as conn:
@@ -1143,6 +1162,7 @@ async def lifespan(app: FastAPI):
         asyncio.create_task(storage_watch(app)),
         asyncio.create_task(minio_stats_loop(app)),
         asyncio.create_task(db_watch(app)),
+        asyncio.create_task(analyze_loop(app)),
         asyncio.create_task(pow_decay_loop(app)),
         asyncio.create_task(reconcile_loop(app)),
         asyncio.create_task(replication_metrics_loop(app)),
