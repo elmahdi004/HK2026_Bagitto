@@ -716,32 +716,25 @@ async def prune_pow_window(app: FastAPI) -> int:
         return sum(count for _, count in window)
 
 
-async def required_pow_difficulty(app: FastAPI) -> int:
-    """Difficulté exigée, calculée sur les lots déjà validés de la dernière seconde.
-
-    La fenêtre ne compte que les lots dont la preuve de travail est valide : une
-    inondation de faux lots est rejetée sans faire basculer les clients légitimes
-    à 8 bits. Au-delà de 20 000 événements/s réellement acceptés, la bascule est
-    immédiate (le lot suivant exige 8 bits).
-    """
-    total = await prune_pow_window(app)
-    required = 8 if total > 20000 else 6
-    metrics.pow_difficulty.set(required)
-    return required
-
-
 async def register_pow_window(app: FastAPI, event_count: int) -> int:
-    """Ajoute un lot dont la preuve est valide à la fenêtre glissante d'1 s."""
+    """Ajoute le lot reçu à la fenêtre et renvoie la difficulté exigée.
+
+    Conformément au sujet, la fenêtre compte les événements *reçus* (lot courant
+    compris), même si leur preuve de travail est invalide : une montée à
+    50 000 événements/s doit publier 8 bits en moins de 2 s.
+    """
     async with app.state.pow_lock:
         now = time.monotonic()
         cutoff = now - 1.0
         window: deque[tuple[float, int]] = app.state.pow_window
         while window and window[0][0] < cutoff:
             window.popleft()
+        total = sum(count for _, count in window) + event_count
         window.append((now, event_count))
-        total = sum(count for _, count in window)
     metrics.pow_window_events.set(total)
-    return total
+    required = 8 if total > 20000 else 6
+    metrics.pow_difficulty.set(required)
+    return required
 
 
 async def db_watch(app: FastAPI) -> None:
@@ -1459,6 +1452,11 @@ async def ingest_batch(request: Request):
     received_events = len(logs) if isinstance(logs, list) else 0
     metrics.logs_received.inc(received_events)
 
+    # Comptage anti-abus à la réception : la fenêtre glissante doit basculer à
+    # 8 bits en moins de 2 s même si les contrôles coûteux (structure, PoW)
+    # saturent la boucle d'événements.
+    required = await register_pow_window(app, received_events)
+
     # 1. structure
     try:
         validate_batch(batch)
@@ -1472,7 +1470,6 @@ async def ingest_batch(request: Request):
     event_count = len(logs)
 
     # 2. preuve de travail (difficulté exigée par le serveur)
-    required = await required_pow_difficulty(app)
     if not hklib.pow_ok(batch["pow_challenge"], batch["payload_hash"], int(batch["pow_nonce"]), required):
         metrics.pow_validations.labels(result="rejected").inc()
         response = await record_rejection(
@@ -1483,7 +1480,6 @@ async def ingest_batch(request: Request):
         response.headers["Retry-After"] = "1"
         return response
     metrics.pow_validations.labels(result="accepted").inc()
-    await register_pow_window(app, event_count)
 
     # 3. hash du tableau canonique (sérialisé une seule fois, réutilisé ensuite)
     canonical_payload, canonical_event_bytes = canonical_events(logs)
